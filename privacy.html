@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" /></noscript>
   <script>
     tailwind.config = {
       theme: {
@@ -52,21 +53,22 @@
 
   <!-- HEADER -->
   <header class="border-b border-white/10 sticky top-0 bg-[#121214]/90 backdrop-blur-md z-50">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="./dashboard.html" class="flex items-center gap-2.5">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+      <a href="./dashboard.html" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gold border border-white/15 flex items-center justify-center text-[#111215] font-outfit font-black text-xl shadow-none">
           M
         </div>
-        <span class="font-outfit font-black text-xl tracking-wider text-white">MAJORKA</span>
+        <span class="font-outfit font-black text-lg sm:text-xl tracking-wider text-white">MAJORKA</span>
       </a>
-      <div class="flex items-center gap-4">
-        <a href="./dashboard.html" class="text-xs font-semibold text-white/70 hover:text-gold transition-colors flex items-center gap-1.5">
+      <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+        <a href="./dashboard.html" class="text-xs font-semibold text-white/70 hover:text-gold transition-colors flex items-center gap-1 whitespace-nowrap">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">dashboard</span>
-          <span>Личный кабинет</span>
+          <span class="hidden sm:inline">Личный кабинет</span>
+          <span class="sm:hidden">Кабинет</span>
         </a>
-        <a href="https://t.me/chc332" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-gold/10 hover:bg-gold/20 text-gold text-xs font-bold border border-gold/30 transition-all flex items-center gap-1">
+        <a href="https://t.me/chc332" target="_blank" rel="noopener noreferrer" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-gold/10 hover:bg-gold/20 text-gold text-xs font-bold border border-gold/30 transition-all flex items-center gap-1 whitespace-nowrap">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">support_agent</span>
-          <span>Поддержка 24/7</span>
+          <span>Поддержка<span class="hidden sm:inline"> 24/7</span></span>
         </a>
       </div>
     </div>
