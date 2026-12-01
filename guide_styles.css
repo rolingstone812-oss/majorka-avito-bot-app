@@ -1685,15 +1685,33 @@ section[id] {
   .site-nav {
     order: 3;
     width: 100%;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
     gap: 6px;
-    padding-top: 4px;
+    padding: 6px 0 2px;
     border-top: 1px solid var(--border);
   }
 
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+
   .nav-link {
-    padding: 7px 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
     font-size: 13.5px;
+  }
+
+  .header-actions .btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
   }
 
   .hero-grid {
