@@ -209,6 +209,18 @@
     }
     .anim-float { animation: floatSlow 6s ease-in-out infinite; }
     .anim-float-rev { animation: floatReverse 7s ease-in-out infinite; }
+
+    @media (max-width: 639px) {
+      html, body {
+        overflow-x: clip;
+        max-width: 100%;
+      }
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
   </style>
 
   <script>
@@ -244,9 +256,9 @@
     <div class="w-full lg:w-[45%] xl:w-[42%] flex flex-col justify-between p-4 sm:p-8 lg:p-14 border-b lg:border-b-0 lg:border-r border-white/5 bg-[#09090b] relative z-20">
       
       <!-- TOP: BRAND LOGO -->
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3 cursor-pointer group">
-          <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-b from-[#22201b] to-[#121214] border border-brand-gold/30">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0">
+          <div class="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-b from-[#22201b] to-[#121214] border border-brand-gold/30 shrink-0">
             <!-- 3D FACETED MONOGRAM M -->
             <svg class="w-5 h-5 transform group-hover:scale-105 transition-transform duration-300" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
@@ -282,23 +294,23 @@
               <polygon points="18,17 20,20.5 18,24 16,20.5" fill="url(#idx_m_gem)"/>
             </svg>
           </div>
-          <div>
-            <h1 class="font-outfit text-xl font-extrabold text-white tracking-wider leading-none">MAJOR<span class="text-brand-gold">KA</span></h1>
-            <p class="text-[10px] text-white/40 font-medium tracking-wide">Управляющий продажами</p>
+          <div class="min-w-0">
+            <h1 class="font-outfit text-lg sm:text-xl font-extrabold text-white tracking-wider leading-none">MAJOR<span class="text-brand-gold">KA</span></h1>
+            <p class="hidden sm:block text-[10px] text-white/40 font-medium tracking-wide">Управляющий продажами</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <a href="./info.html" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-brand-gold/40 text-xs font-semibold text-white/80 hover:text-brand-gold transition-all">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <a href="./info.html" class="min-h-[40px] inline-flex items-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-white/10 hover:border-brand-gold/40 text-xs font-semibold text-white/80 hover:text-brand-gold transition-all whitespace-nowrap">
             О сервисе
           </a>
-          <button id="navLoginBtn" type="button" onclick="handleTopNavAuthClick()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/30 text-xs font-semibold text-white/80 hover:text-white transition-all cursor-pointer">
+          <button id="navLoginBtn" type="button" onclick="handleTopNavAuthClick()" class="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/30 text-xs font-semibold text-white/80 hover:text-white transition-all cursor-pointer whitespace-nowrap">
             Войти
           </button>
-          <button id="navRegisterBtn" type="button" onclick="setAuthModeAndScroll('register')" class="btn-gold px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          <button id="navRegisterBtn" type="button" onclick="setAuthModeAndScroll('register')" class="hidden sm:inline-flex items-center btn-gold px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap">
             Регистрация
           </button>
-          <button type="button" onclick="openTariffModal()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-gold/30 bg-brand-gold/10 hover:bg-brand-gold/20 text-[11px] font-bold text-brand-gold transition-all cursor-pointer">
+          <button type="button" onclick="openTariffModal()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-gold/30 bg-brand-gold/10 hover:bg-brand-gold/20 text-[11px] font-bold text-brand-gold transition-all cursor-pointer whitespace-nowrap">
             <span class="material-symbols-outlined text-sm" aria-hidden="true">payments</span>
             <span>Тарифы</span>
           </button>
@@ -441,13 +453,13 @@
             <div id="authStatus" class="auth-status text-xs text-center min-h-[1.25rem]"></div>
 
             <!-- EXPLICIT UN-PRECHECKED CONSENTS (152-FZ ART. 9 / FZ-156) -->
-            <div id="regConsentBlock" class="space-y-1.5 pt-0.5">
-              <label class="flex items-start gap-2 text-[10px] text-white/65 cursor-pointer select-none">
-                <input type="checkbox" id="indexTermsCheckbox" class="mt-0.5 rounded accent-[#FFDD2D] bg-black/40 border-white/20 shrink-0">
+            <div id="regConsentBlock" class="space-y-2 pt-0.5">
+              <label class="min-h-[40px] py-1 flex items-start gap-2.5 text-[11px] leading-snug text-white/70 cursor-pointer select-none">
+                <input type="checkbox" id="indexTermsCheckbox" class="w-5 h-5 mt-0.5 rounded accent-[#FFDD2D] bg-black/40 border-white/20 shrink-0">
                 <span>Принимаю условия <a href="oferta.html" target="_blank" rel="noopener noreferrer" class="text-brand-gold underline hover:opacity-85">Публичной оферты</a> (без скрытых автосписаний)</span>
               </label>
-              <label class="flex items-start gap-2 text-[10px] text-white/65 cursor-pointer select-none">
-                <input type="checkbox" id="indexPdConsentCheckbox" class="mt-0.5 rounded accent-[#FFDD2D] bg-black/40 border-white/20 shrink-0">
+              <label class="min-h-[40px] py-1 flex items-start gap-2.5 text-[11px] leading-snug text-white/70 cursor-pointer select-none">
+                <input type="checkbox" id="indexPdConsentCheckbox" class="w-5 h-5 mt-0.5 rounded accent-[#FFDD2D] bg-black/40 border-white/20 shrink-0">
                 <span>Даю отдельное <a href="privacy.html#consent" target="_blank" rel="noopener noreferrer" class="text-brand-gold underline hover:opacity-85">Согласие на обработку персональных данных</a> в соответствии с <a href="privacy.html" target="_blank" rel="noopener noreferrer" class="text-brand-gold underline hover:opacity-85">Политикой (152-ФЗ РФ)</a></span>
               </label>
             </div>
@@ -803,7 +815,7 @@
   </div>
 
   <!-- COOKIE CONSENT BANNER (152-ФЗ / GDPR) -->
-  <div id="cookieConsentBanner" class="fixed bottom-5 left-4 sm:left-6 z-50 max-w-md w-[calc(100%-2rem)] sm:w-full p-5 glass-card border-brand-gold/30 rounded-2xl shadow-2xl space-y-3 hidden transition-all duration-300">
+  <div id="cookieConsentBanner" class="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-6 sm:right-auto z-50 sm:max-w-md sm:w-full p-4 sm:p-5 glass-card border-brand-gold/30 rounded-2xl shadow-2xl space-y-3 hidden transition-all duration-300">
     <div class="flex items-start justify-between gap-3">
       <div class="flex items-center gap-2 text-brand-gold font-bold font-outfit text-sm">
         <span class="material-symbols-outlined text-base" aria-hidden="true">cookie</span>
