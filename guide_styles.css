@@ -938,6 +938,111 @@ section[id] {
   white-space: nowrap;
 }
 
+/* 5.5 Интерактивный калькулятор потерь CPA (#cpa-calc) */
+.cpa-calc-panel {
+  background-color: var(--surface);
+  border: 1.5px solid var(--text);
+  border-radius: var(--radius);
+  padding: 28px;
+}
+
+.cpa-calc-head h2 {
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 800;
+  margin-top: 6px;
+}
+
+.cpa-calc-head p {
+  margin-top: 8px;
+  color: var(--muted);
+  max-width: 720px;
+  font-size: 15px;
+}
+
+.cpa-calc-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.cpa-calc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cpa-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cpa-field-row output {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpa-range {
+  width: 100%;
+  accent-color: var(--text);
+  cursor: pointer;
+}
+
+.cpa-calc-result {
+  background-color: var(--surface-warm);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+  padding: 22px 24px;
+}
+
+.cpa-metric-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cpa-metric-value {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpa-metric-note {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.cpa-calc-actions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .cpa-calc-grid {
+    grid-template-columns: 1fr;
+  }
+  .cpa-calc-panel {
+    padding: 20px;
+  }
+}
+
 /* 6. Полоса партнёрской программы для авитологов (#partners: 30% -> 20% -> 15% -> 10%, 4 месяца) */
 .partner-panel {
   background-color: var(--surface);
