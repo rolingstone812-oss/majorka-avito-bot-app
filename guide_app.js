@@ -395,11 +395,50 @@
     });
   };
 
+  /**
+   * Интерактивный калькулятор сгоревших вечерних контактов (CPA) на info.html.
+   */
+  const initCpaCalculator = () => {
+    const chatsInput = document.getElementById('cpa-daily-chats');
+    const priceInput = document.getElementById('cpa-contact-price');
+    const chatsOut = document.getElementById('cpa-daily-chats-val');
+    const priceOut = document.getElementById('cpa-contact-price-val');
+    const lossOut = document.getElementById('cpa-monthly-loss');
+
+    if (!chatsInput || !priceInput || !lossOut) {
+      return;
+    }
+
+    const formatRub = (num) =>
+      Math.round(num)
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+
+    const updateCalc = () => {
+      const daily = Math.max(1, Number(chatsInput.value) || 20);
+      const cpa = Math.max(10, Number(priceInput.value) || 120);
+      const monthlyBurn = daily * cpa * 30 * 0.33;
+
+      if (chatsOut) {
+        chatsOut.textContent = daily + ' чатов';
+      }
+      if (priceOut) {
+        priceOut.textContent = formatRub(cpa);
+      }
+      lossOut.textContent = formatRub(monthlyBurn);
+    };
+
+    chatsInput.addEventListener('input', updateCalc);
+    priceInput.addEventListener('input', updateCalc);
+    updateCalc();
+  };
+
   const init = () => {
     initFaqExplorer();
     initImageLightbox();
     initGuideChecklist();
     initCopyButtons();
+    initCpaCalculator();
   };
 
   if (document.readyState === 'loading') {
