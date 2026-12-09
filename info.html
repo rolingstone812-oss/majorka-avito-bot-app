@@ -350,6 +350,48 @@
       </div>
     </section>
 
+    <section id="cpa-calc" class="section" aria-labelledby="cpa-calc-heading">
+      <div class="container">
+        <div class="cpa-calc-panel">
+          <div class="cpa-calc-head">
+            <span class="eyebrow">Расчёт потерь на оплате за контакты (CPA)</span>
+            <h2 id="cpa-calc-heading">Сколько бюджета сгорает в вечерних чатах Авито за месяц</h2>
+            <p>Когда покупатель пишет вечером или в выходной, Авито уже списывает оплату за контакт. Если ответить только утром, до трети таких заявок уходят к тем, кто ответил за минуту.</p>
+          </div>
+
+          <div class="cpa-calc-grid">
+            <div class="cpa-calc-controls">
+              <div class="cpa-field">
+                <div class="cpa-field-row">
+                  <label for="cpa-daily-chats">Обращений в чатах Авито в день</label>
+                  <output id="cpa-daily-chats-val" for="cpa-daily-chats">20 чатов</output>
+                </div>
+                <input id="cpa-daily-chats" class="cpa-range" type="range" min="5" max="100" step="5" value="20">
+              </div>
+
+              <div class="cpa-field">
+                <div class="cpa-field-row">
+                  <label for="cpa-contact-price">Средняя цена целевого контакта (CPA)</label>
+                  <output id="cpa-contact-price-val" for="cpa-contact-price">120 ₽</output>
+                </div>
+                <input id="cpa-contact-price" class="cpa-range" type="range" min="30" max="500" step="10" value="120">
+              </div>
+            </div>
+
+            <div class="cpa-calc-result">
+              <div class="cpa-metric-label">Сгорает на остывших вечерних контактах в месяц</div>
+              <div id="cpa-monthly-loss" class="cpa-metric-value">25 200 ₽</div>
+              <p class="cpa-metric-note">При стоимости пробного доступа MAJORKA <strong>990 ₽ за 7 дней</strong> (возврат за 24 ч) сервис окупается с первой спасённой сделки — без дорогого API Авито и с загрузкой каталога за 2 минуты.</p>
+              <div class="cpa-calc-actions">
+                <a class="btn btn-primary" href="./index.html">Запустить 7 дней за 990 ₽</a>
+                <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot" target="_blank" rel="noopener noreferrer">Проверить в демо-боте</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="pricing" class="section section-surface" aria-labelledby="pricing-heading">
       <div class="container">
         <div class="section-head">
