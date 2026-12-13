@@ -433,12 +433,53 @@
     updateCalc();
   };
 
+  /**
+   * Лёгкий честный счётчик визитов и кликов по кнопкам перехода в Telegram/ЛК.
+   */
+  const initVisitTracking = () => {
+    const endpoint = 'https://immensurable-paleaceous-marcella.ngrok-free.dev/api/track_visit';
+    const sendBeacon = (eventName, targetLabel) => {
+      try {
+        const payload = JSON.stringify({
+          page: window.location.pathname || '/info.html',
+          event: eventName,
+          target: targetLabel || '',
+          referrer: (document.referrer || '').slice(0, 240),
+          utm: (window.location.search || '').slice(0, 180),
+        });
+        window.fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_err) {}
+    };
+
+    sendBeacon('page_view', '');
+
+    document.querySelectorAll('a[href]').forEach((link) => {
+      const href = link.getAttribute('href') || '';
+      if (
+        href.includes('t.me/avito_deployer_bot') ||
+        href.includes('t.me/chc332') ||
+        href.includes('index.html') ||
+        href === '#pricing'
+      ) {
+        link.addEventListener('click', () => {
+          sendBeacon('cta_click', href.slice(0, 140));
+        });
+      }
+    });
+  };
+
   const init = () => {
     initFaqExplorer();
     initImageLightbox();
     initGuideChecklist();
     initCopyButtons();
     initCpaCalculator();
+    initVisitTracking();
   };
 
   if (document.readyState === 'loading') {
