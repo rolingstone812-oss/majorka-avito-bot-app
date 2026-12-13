@@ -1475,8 +1475,8 @@
           </div>
           <div>
             <h4 class="font-outfit font-extrabold text-lg text-white">Менеджер запускается с вашими характеристиками...</h4>
-            <p class="text-xs text-white/60 mt-1.5 max-w-md mx-auto">
-              Подключение к приложению Авито и инициализация защищённой сессии 24/7. Пожалуйста, ожидайте отправки проверочного кода...
+            <p id="chainAuthStage2Desc" class="text-xs text-white/60 mt-1.5 max-w-md mx-auto">
+              Подключение к приложению Авито и инициализация защищённой сессии 24/7. Пожалуйста, подождите 15–30 секунд...
             </p>
           </div>
         </div>
@@ -1571,10 +1571,14 @@
             </p>
           </div>
 
-          <div class="flex items-center justify-center gap-3 pt-2">
-            <button type="button" onclick="scrollToStep(4)" class="btn-gold px-6 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer">
-              <span class="material-symbols-outlined text-base" aria-hidden="true">inventory_2</span>
-              <span>Перейти к товарам в каталоге ниже</span>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button type="button" onclick="finishOnboardingToShopManagement()" class="btn-gold min-h-[44px] px-6 py-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">storefront</span>
+              <span>Перейти к управлению магазином</span>
+            </button>
+            <button type="button" onclick="scrollToStep(4)" class="btn-ghost min-h-[44px] px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white/80 border border-white/10 flex items-center gap-2 cursor-pointer">
+              <span class="material-symbols-outlined text-base text-gold" aria-hidden="true">inventory_2</span>
+              <span>Открыть каталог товаров ниже</span>
             </button>
           </div>
         </div>
@@ -2790,8 +2794,8 @@
             <span class="material-symbols-outlined text-gold text-4xl animate-spin" aria-hidden="true">sync</span>
             <div class="space-y-1">
               <h4 class="font-outfit font-extrabold text-lg text-white">Менеджер запускается с вашими характеристиками...</h4>
-              <p class="text-xs text-white/70">
-                Подключение к приложению Авито и инициализация защищенной сессии. Ожидайте СМС-код...
+              <p id="wizAuthStage2Desc" class="text-xs text-white/70">
+                Подключение к приложению Авито и инициализация защищенной сессии. Пожалуйста, подождите 15–30 секунд...
               </p>
             </div>
           </div>
@@ -2890,9 +2894,13 @@
               </p>
             </div>
 
-            <div class="pt-2 flex justify-center">
-              <button type="button" onclick="switchTab('overview')" class="btn-gold min-h-[44px] px-8 py-3 rounded-xl text-xs font-bold cursor-pointer">
-                Перейти на главный экран
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button type="button" onclick="finishOnboardingToShopManagement()" class="btn-gold min-h-[44px] px-8 py-3 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">storefront</span>
+                <span>Перейти к управлению магазином</span>
+              </button>
+              <button type="button" onclick="switchTab('overview')" class="btn-ghost min-h-[44px] px-6 py-3 rounded-xl text-xs font-semibold text-white/80 border border-white/10 cursor-pointer">
+                <span>На главный экран</span>
               </button>
             </div>
           </div>
@@ -5709,6 +5717,11 @@
           }
           if (action === 'reauth') {
             openReauthModal(bot.id, bot.phone || '', botTitle);
+          } else if (action === 'setup') {
+            switchTab('knowledge');
+            setTimeout(() => {
+              if (typeof scrollToStep === 'function') scrollToStep(3);
+            }, 180);
           } else if (action === 'catalog') {
             openShopCatalogModal(bot.id, botTitle);
           } else if (action === 'rules') {
@@ -5896,7 +5909,17 @@
                   <span>Подтвердить вход</span>
                 </button>
               </div>
-            ` : ''}
+            ` : (isNeedsSetup && isPaidBot ? `
+              <div class="p-3.5 rounded-xl bg-gold/10 border border-gold/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-amber-100 leading-relaxed">
+                  Магазин оплачен, осталось подключить аккаунт Авито на Шаге 3.
+                </div>
+                <button type="button" data-action="setup" data-session-id="${safeId}" class="btn-gold px-4 py-2 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 cursor-pointer">
+                  <span class="material-symbols-outlined text-sm" aria-hidden="true">login</span>
+                  <span>Подключить Авито — Шаг 3</span>
+                </button>
+              </div>
+            ` : '')}
 
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/5 flex-wrap">
               <div class="flex items-center gap-2 flex-wrap">
@@ -6141,7 +6164,30 @@
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка отправки запроса');
 
-        showToast('Запрос отправлен', 'В течение 1-2 минут вам придёт СМС-код от Авито', 'info');
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(data.session_id || activeReauthBotId, 'phone', (msg) => {
+          if (btn && msg) {
+            const spanEl = btn.querySelector('span:last-child');
+            if (spanEl) spanEl.textContent = msg;
+          }
+        }, 95000, authMeta);
+
+        if (outcome.outcome === 'logged_in') {
+          document.getElementById('bannerReauthStepPhone')?.classList.add('hidden');
+          document.getElementById('bannerReauthStepSms')?.classList.add('hidden');
+          document.getElementById('bannerReauthStepSuccess')?.classList.remove('hidden');
+          showToast('Сессия восстановлена!', 'Магазин успешно переподключен и активен 24/7', 'success');
+          setTimeout(async () => {
+            await loadMyBots();
+            document.getElementById('sessionDropAlertBanner')?.classList.add('hidden');
+          }, 1800);
+          return;
+        }
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error || 'Не удалось подтвердить данные входа');
+        }
+
+        showToast('Запрос отправлен', outcome.message || 'В течение 1-2 минут вам придёт СМС-код от Авито', 'info');
         document.getElementById('bannerReauthStepPhone')?.classList.add('hidden');
         document.getElementById('bannerReauthStepSms')?.classList.remove('hidden');
         
@@ -6195,6 +6241,12 @@
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка подтверждения кода');
 
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(data.session_id || activeReauthBotId, 'sms', null, 65000, authMeta);
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error || 'Код не подтверждён приложением Авито. Проверьте цифры и введите заново.');
+        }
+
         document.getElementById('bannerReauthStepSms')?.classList.add('hidden');
         document.getElementById('bannerReauthStepSuccess')?.classList.remove('hidden');
         showToast('Сессия восстановлена!', 'Магазин успешно переподключен и активен 24/7', 'success');
@@ -6202,7 +6254,7 @@
         setTimeout(async () => {
           await loadMyBots();
           document.getElementById('sessionDropAlertBanner')?.classList.add('hidden');
-        }, 3000);
+        }, 1800);
       } catch (err) {
         if (errBox && errText) {
           errText.innerText = err.message || 'Ошибка ввода кода';
@@ -7834,6 +7886,95 @@
     }
 
 
+    let activeAuthSessionId = null;
+
+    async function waitForAvitoAuthOutcome(sessionId, phase, onProgress, timeoutMs = 95000, authMeta = null) {
+      const expectedRunId = String((authMeta && authMeta.runId) || '');
+      const expectedServerTs = Number((authMeta && authMeta.serverTs) || 0);
+      const deadline = Date.now() + timeoutMs;
+      const sidParam = sessionId ? `&bot_id=${encodeURIComponent(sessionId)}` : '';
+
+      while (Date.now() < deadline) {
+        await new Promise(r => setTimeout(r, 1500));
+        try {
+          const stRes = await apiFetch(`${API_BASE}/api/store_session_status?chatId=${encodeURIComponent(currentChatId)}${sidParam}`);
+          if (!stRes.ok) continue;
+          const stData = await stRes.json().catch(() => ({}));
+          if (!stData || !stData.success) continue;
+
+          const prog = stData.auth_progress || null;
+          let isFresh = false;
+          if (prog && prog.state) {
+            if (expectedRunId) {
+              if (prog.run_id) {
+                isFresh = String(prog.run_id) === expectedRunId;
+              } else {
+                isFresh = expectedServerTs ? (Number(prog.ts || 0) >= (expectedServerTs - 2.0)) : true;
+              }
+            } else if (expectedServerTs) {
+              isFresh = Number(prog.ts || 0) >= (expectedServerTs - 2.0);
+            } else {
+              isFresh = true;
+            }
+          }
+          const pState = isFresh ? String(prog.state || '') : '';
+          const pMsg = isFresh ? String(prog.message || '') : '';
+
+          if (pMsg && typeof onProgress === 'function') {
+            onProgress(pMsg, pState);
+          }
+
+          if (Boolean(stData.is_active) || pState === 'logged_in') {
+            return { outcome: 'logged_in', data: stData, message: pMsg };
+          }
+
+          if (phase === 'phone') {
+            if (pState === 'sms_required') {
+              return { outcome: 'sms_required', data: stData, message: pMsg };
+            }
+            if (['wrong_credentials', 'password_required', 'auth_unconfirmed', 'rate_limited', 'captcha_required', 'error'].includes(pState)) {
+              return { outcome: 'error', state: pState, error: pMsg || 'Не удалось выполнить вход в Авито. Проверьте номер и пароль.' };
+            }
+          } else if (phase === 'sms') {
+            if (['sms_failed', 'rate_limited', 'captcha_required', 'error'].includes(pState)) {
+              return { outcome: 'error', state: pState, error: pMsg || 'Неверный или устаревший проверочный код.' };
+            }
+          } else if (phase === 'invite') {
+            if (['invite_expired', 'login_required_for_employee', 'captcha_required', 'error'].includes(pState)) {
+              return { outcome: 'error', state: pState, error: pMsg || 'Не удалось принять ссылку приглашения.' };
+            }
+            if (pState === 'invite_opened_manual_check') {
+              return { outcome: 'manual_check', data: stData, message: pMsg };
+            }
+          }
+        } catch (pollErr) {
+          // continue polling on transient network hiccup
+        }
+      }
+
+      if (phase === 'phone') {
+        return { outcome: 'sms_required', timeoutFallback: true };
+      }
+      return {
+        outcome: 'error',
+        state: 'timeout',
+        error: 'Авито отвечает дольше обычного. Проверьте уведомление в смартфоне или повторите ввод кода.'
+      };
+    }
+
+    async function finishOnboardingToShopManagement() {
+      document.getElementById('sessionDropAlertBanner')?.classList.add('hidden');
+      try {
+        await loadMyBots();
+        loadUserStats();
+        loadAnalyticsData();
+        loadCatalogProducts();
+      } catch (e) {}
+      switchTab('shops');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.finishOnboardingToShopManagement = finishOnboardingToShopManagement;
+
     async function startWizAuthProcess() {
       const phoneInput = document.getElementById('wizPhoneInput');
       const pwdInput = document.getElementById('wizPasswordInput');
@@ -7846,80 +7987,147 @@
         return;
       }
 
-      // Switch to Stage 2: "Менеджер запускается с вашими характеристиками..."
+      const btn = document.getElementById('btnStartWizAuth');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) btn.disabled = true;
+
+      const stage2Desc = document.getElementById('wizAuthStage2Desc');
+      if (stage2Desc) stage2Desc.innerText = 'Запускаем выделенный слот магазина и открываем Авито...';
       document.getElementById('wizAuthStage1')?.classList.add('hidden');
       document.getElementById('wizAuthStage2')?.classList.remove('hidden');
 
       try {
-        apiFetch(`${API_BASE}/api/avito_auth_phone`, {
+        const targetUnconnected = Array.isArray(userBotsList) && userBotsList.length > 0
+          ? (userBotsList.find(b => b.step !== 'active' && b.step !== 'start') || null)
+          : null;
+        const phonePayload = {
+          chatId: currentChatId,
+          phone: phone,
+          password: password
+        };
+        if (targetUnconnected && targetUnconnected.id !== undefined && targetUnconnected.id !== null) {
+          phonePayload.bot_id = targetUnconnected.id;
+        }
+        const res = await apiFetch(`${API_BASE}/api/avito_auth_phone`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chatId: currentChatId,
-            phone: phone,
-            password: password
-          })
+          body: JSON.stringify(phonePayload)
         });
-      } catch(e) {}
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Не удалось запустить подключение магазина');
+        }
+        activeAuthSessionId = data.session_id || targetUnconnected?.id || null;
 
-      // Advance to Stage 3 (SMS code prompt)
-      setTimeout(() => {
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(activeAuthSessionId, 'phone', (msg) => {
+          if (stage2Desc && msg) stage2Desc.innerText = msg;
+        }, 95000, authMeta);
+
+        if (outcome.outcome === 'logged_in') {
+          document.getElementById('wizAuthStage2')?.classList.add('hidden');
+          document.getElementById('wizAuthStage5')?.classList.remove('hidden');
+          await loadMyBots();
+          loadCatalogProducts();
+          loadUserStats();
+          showToast('Магазин подключён 24/7!', 'Вход в Авито подтверждён без СМС. Менеджер уже на линии!', 'success');
+          return;
+        }
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error);
+        }
+
         document.getElementById('wizAuthStage2')?.classList.add('hidden');
         document.getElementById('wizAuthStage3')?.classList.remove('hidden');
         document.getElementById('wizSmsCode')?.focus();
-      }, 1800);
+        showToast('Код запрошен в Авито', outcome.message || 'Введите 4–6 цифр из СМС или уведомления Авито', 'info');
+      } catch (err) {
+        document.getElementById('wizAuthStage2')?.classList.add('hidden');
+        document.getElementById('wizAuthStage1')?.classList.remove('hidden');
+        showToast('Проверьте данные входа', err.message || 'Не удалось войти в Авито', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (origHtml) btn.innerHTML = origHtml;
+        }
+      }
     }
 
-    function wizResendSmsCode() {
-      const alertEl = document.getElementById('wizResendAlert');
-      if (alertEl) {
-        alertEl.classList.remove('hidden');
-      }
-      showToast('Повторный код выслан', 'Пожалуйста, введите новый проверочный код из СМС', 'info');
-      const phone = document.getElementById('wizPhoneInput')?.value.trim() || '';
-      const password = document.getElementById('wizPasswordInput')?.value.trim() || '';
+    async function wizResendSmsCode() {
+      showToast('Запрашиваем повторный код', 'Отправляем запрос на новый код в приложение Авито...', 'info');
       try {
-        apiFetch(`${API_BASE}/api/avito_auth_phone`, {
+        const res = await apiFetch(`${API_BASE}/api/reauth_resend_sms`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chatId: currentChatId, phone: phone, password: password })
+          body: JSON.stringify({ chatId: currentChatId, bot_id: activeAuthSessionId })
         });
-      } catch(e) {}
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Подождите 60 секунд перед повторным запросом кода');
+        }
+        showToast('Повторный код запрошен', 'Введите новый проверочный код от Авито', 'success');
+      } catch (e) {
+        showToast('Повторный запрос', e.message || 'Подождите минуту перед повторной отправкой', 'warning');
+      }
     }
 
     async function wizSubmitSmsCode() {
       const smsInput = document.getElementById('wizSmsCode');
       const code = smsInput ? smsInput.value.trim() : '';
-      if (!code) {
-        showToast('Введите СМС-код', 'Введите 4–6 значный проверочный код от Авито', 'error');
+      if (!code || !/^\d{4,6}$/.test(code)) {
+        showToast('Введите СМС-код', 'Введите 4–6 цифр проверочного кода от Авито', 'error');
         if (smsInput) smsInput.focus();
         return;
       }
 
-      // Switch to Stage 4: "Вход завершен, загружаем ваши товары..."
+      const btn = document.getElementById('btnConfirmWizSms');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) btn.disabled = true;
+
+      document.getElementById('wizResendAlert')?.classList.add('hidden');
       document.getElementById('wizAuthStage3')?.classList.add('hidden');
       document.getElementById('wizAuthStage4')?.classList.remove('hidden');
 
-      const phone = document.getElementById('wizPhoneInput')?.value.trim() || '';
       try {
-        await apiFetch(`${API_BASE}/api/avito_auth_sms`, {
+        const res = await apiFetch(`${API_BASE}/api/avito_auth_sms`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chatId: currentChatId, phone: phone, code: code })
+          body: JSON.stringify({ chatId: currentChatId, bot_id: activeAuthSessionId, code: code })
         });
-      } catch(e) {}
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Не удалось передать проверочный код');
+        }
 
-      setTimeout(async () => {
-        await loadCatalogProducts();
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(data.session_id || activeAuthSessionId, 'sms', null, 70000, authMeta);
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error || 'Код не подошёл или устарел. Введите актуальный код.');
+        }
+
         await loadMyBots();
+        await loadCatalogProducts();
         await loadUserStats();
         loadAnalyticsData();
 
-        // Switch to Stage 5: Ready & Safety Rule
         document.getElementById('wizAuthStage4')?.classList.add('hidden');
         document.getElementById('wizAuthStage5')?.classList.remove('hidden');
-        showToast('Менеджер готов!', 'Товары выгружены, круглосуточный патруль активен', 'success');
-      }, 2500);
+        showToast('Менеджер запущен 24/7!', 'Вход в Авито подтверждён, магазин активен.', 'success');
+      } catch (err) {
+        document.getElementById('wizAuthStage4')?.classList.add('hidden');
+        document.getElementById('wizAuthStage3')?.classList.remove('hidden');
+        const alertEl = document.getElementById('wizResendAlert');
+        const alertTxt = document.getElementById('wizResendAlertText');
+        if (alertTxt) alertTxt.innerText = err.message || 'Код не подтверждён. Проверьте цифры и попробуйте снова.';
+        if (alertEl) alertEl.classList.remove('hidden');
+        showToast('Код не подтверждён', err.message || 'Проверьте проверочный код от Авито', 'error');
+        if (smsInput) smsInput.focus();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (origHtml) btn.innerHTML = origHtml;
+        }
+      }
     }
 
     async function triggerEmulatorAutoSync(btn) {
@@ -8301,8 +8509,8 @@
       const phone = document.getElementById('chainPhoneInput')?.value.trim();
       const password = document.getElementById('chainPasswordInput')?.value.trim();
 
-      if (!phone) {
-        showToast('Укажите номер телефона', 'Введите номер телефона аккаунта Авито', 'error');
+      if (!phone || phone.replace(/\D/g, '').length < 10) {
+        showToast('Укажите номер телефона', 'Введите полный номер телефона аккаунта Авито', 'error');
         document.getElementById('chainPhoneInput')?.focus();
         return;
       }
@@ -8314,27 +8522,59 @@
         btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin" aria-hidden="true">sync</span><span>Подключение...</span>';
       }
 
+      const stage2Desc = document.getElementById('chainAuthStage2Desc');
+      if (stage2Desc) stage2Desc.innerText = 'Запускаем выделенный слот магазина и открываем приложение Авито...';
       document.getElementById('chainAuthStage1')?.classList.add('hidden');
       document.getElementById('chainAuthStage2')?.classList.remove('hidden');
 
       try {
+        const targetUnconnected = Array.isArray(userBotsList) && userBotsList.length > 0
+          ? (userBotsList.find(b => b.step !== 'active' && b.step !== 'start') || null)
+          : null;
+        const phonePayload = {
+          chatId: currentChatId,
+          phone: phone,
+          password: password
+        };
+        if (targetUnconnected && targetUnconnected.id !== undefined && targetUnconnected.id !== null) {
+          phonePayload.bot_id = targetUnconnected.id;
+        }
         const res = await apiFetch(`${API_BASE}/api/avito_auth_phone`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chatId: currentChatId,
-            phone: phone,
-            password: password
-          })
+          body: JSON.stringify(phonePayload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
           throw new Error(data.error || 'Не удалось запустить авторизацию на сервере');
         }
+        activeAuthSessionId = data.session_id || targetUnconnected?.id || null;
 
-        // Show Stage 3 (SMS input)
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(activeAuthSessionId, 'phone', (msg) => {
+          if (stage2Desc && msg) stage2Desc.innerText = msg;
+        }, 95000, authMeta);
+
+        if (outcome.outcome === 'logged_in') {
+          document.getElementById('chainAuthStage2')?.classList.add('hidden');
+          document.getElementById('chainAuthStage5')?.classList.remove('hidden');
+          if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 70 });
+          await loadMyBots();
+          loadCatalogProducts();
+          loadUserStats();
+          loadAnalyticsData();
+          showToast('Менеджер запущен 24/7!', 'Вход подтверждён сразу без СМС. Магазин уже на линии!', 'success');
+          return;
+        }
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error);
+        }
+
+        // Show Stage 3 (SMS input) only when Avito actually asked for the code
         document.getElementById('chainAuthStage2')?.classList.add('hidden');
         document.getElementById('chainAuthStage3')?.classList.remove('hidden');
+        document.getElementById('chainResendAlertBox')?.classList.add('hidden');
+        setTimeout(() => document.getElementById('chainSmsCodeInput')?.focus(), 150);
 
         let seconds = 60;
         const countdownEl = document.getElementById('chainSmsTimerCountdown');
@@ -8349,11 +8589,11 @@
           }
         }, 1000);
 
-        showToast('Номер передан!', 'Эмулятор открыл форму входа. Введите проверочный код из SMS.', 'info');
+        showToast('Код отправлен!', outcome.message || 'Введите 4–6 цифр кода из СМС или уведомления Авито.', 'info');
       } catch (err) {
         document.getElementById('chainAuthStage2')?.classList.add('hidden');
         document.getElementById('chainAuthStage1')?.classList.remove('hidden');
-        showToast('Ошибка подключения', err.message || 'Проверьте соединение с сервисом', 'error');
+        showToast('Проверьте данные входа', err.message || 'Проверьте номер телефона, пароль и соединение с сервисом', 'error');
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -8363,25 +8603,22 @@
     }
 
     async function chainResendSmsCode() {
-      const alertBox = document.getElementById('chainResendAlertBox');
-      if (alertBox) {
-        alertBox.classList.remove('hidden');
-      }
-      const phone = document.getElementById('chainPhoneInput')?.value.trim();
-      const password = document.getElementById('chainPasswordInput')?.value.trim();
       try {
-        await apiFetch(`${API_BASE}/api/avito_auth_phone`, {
+        const res = await apiFetch(`${API_BASE}/api/reauth_resend_sms`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             chatId: currentChatId,
-            phone: phone,
-            password: password
+            bot_id: activeAuthSessionId
           })
         });
-        showToast('Повторный код выслан', 'Новый SMS-код запрошен в Авито.', 'info');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Подождите 60 секунд перед повторной отправкой');
+        }
+        showToast('Повторный код запрошен', 'Ожидайте новое сообщение от Авито.', 'info');
       } catch(e) {
-        showToast('Повторный запрос', 'Запрос отправлен, ожидайте SMS.', 'info');
+        showToast('Повторный запрос', e.message || 'Запрос отправлен, ожидайте сообщение.', 'warning');
       }
 
       let seconds = 60;
@@ -8400,8 +8637,9 @@
 
     async function chainSubmitSmsCode() {
       const code = document.getElementById('chainSmsCodeInput')?.value.trim();
-      if (!code || code.length < 4) {
-        showToast('Введите проверочный код', 'Пожалуйста, введите код из полученного СМС', 'error');
+      if (!code || !/^\d{4,6}$/.test(code)) {
+        showToast('Введите проверочный код', 'Пожалуйста, введите 4–6 цифр кода от Авито', 'error');
+        document.getElementById('chainSmsCodeInput')?.focus();
         return;
       }
 
@@ -8414,11 +8652,14 @@
 
       if (chainCountdownTimer) clearInterval(chainCountdownTimer);
 
+      document.getElementById('chainResendAlertBox')?.classList.add('hidden');
       document.getElementById('chainAuthStage3')?.classList.add('hidden');
       document.getElementById('chainAuthStage4')?.classList.remove('hidden');
 
       const bar = document.getElementById('chainSyncProgressBar');
       const status = document.getElementById('chainSyncProgressStatus');
+      if (bar) bar.style.width = '30%';
+      if (status) status.innerText = 'Проверяем проверочный код в приложении Авито...';
 
       try {
         const res = await apiFetch(`${API_BASE}/api/avito_auth_sms`, {
@@ -8426,15 +8667,24 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             chatId: currentChatId,
+            bot_id: activeAuthSessionId,
             code: code
           })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
           throw new Error(data.error || 'Неверный СМС-код или ошибка подтверждения');
         }
 
-        if (bar) bar.style.width = '65%';
+        const authMeta = { runId: data.auth_run_id || '', serverTs: Number(data.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(data.session_id || activeAuthSessionId, 'sms', (msg) => {
+          if (status && msg) status.innerText = msg;
+        }, 70000, authMeta);
+        if (outcome.outcome === 'error') {
+          throw new Error(outcome.error || 'Код не подтверждён Авито. Проверьте цифры и попробуйте снова.');
+        }
+
+        if (bar) bar.style.width = '70%';
         const profileUrl = (
           document.getElementById('avitoCatalogUrl')?.value ||
           localStorage.getItem('majorka_avito_url') ||
@@ -8444,7 +8694,7 @@
         let catalogSynced = false;
         let syncWarning = '';
 
-        if (status) status.innerText = 'Синхронизация актуальных цен и описаний товаров...';
+        if (status) status.innerText = 'Вход подтверждён! Загружаем активные объявления магазина...';
         try {
           const syncPayload = profileUrl
             ? { chatId: currentChatId, profile_url: profileUrl }
@@ -8456,42 +8706,42 @@
           });
           const syncData = await syncRes.json().catch(() => ({}));
           if (syncRes.ok && syncData.success) {
-            catalogSynced = true;
+            catalogSynced = Number(syncData.count || 0) > 0;
             await loadCatalogProducts();
           } else {
-            syncWarning = syncData.error || `Не удалось синхронизировать каталог (HTTP ${syncRes.status})`;
+            syncWarning = syncData.error || '';
           }
         } catch (e) {
-          syncWarning = 'Ошибка соединения при синхронизации каталога';
+          syncWarning = '';
         }
 
         if (bar) bar.style.width = '100%';
         if (status) {
           status.innerText = catalogSynced
             ? 'Товары успешно синхронизированы!'
-            : (syncWarning || 'Вход на Авито подтверждён!');
+            : (syncWarning || 'Вход в Авито подтверждён! Объявления подгрузятся автоматически.');
         }
+
+        await loadMyBots();
+        loadUserStats();
+        loadAnalyticsData();
 
         setTimeout(() => {
           document.getElementById('chainAuthStage4')?.classList.add('hidden');
           document.getElementById('chainAuthStage5')?.classList.remove('hidden');
           if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 70 });
-          if (catalogSynced) {
-            showToast('Менеджер запущен 24/7!', 'Товары синхронизированы, менеджер продаж активен.', 'success');
-          } else {
-            showToast('Вход подтверждён!', 'Менеджер запущен 24/7. Укажите ссылку на профиль Авито в «Базе знаний» для загрузки товаров.', 'success');
-          }
-          loadMyBots();
-          loadUserStats();
-          loadAnalyticsData();
-        }, 1200);
+          showToast('Менеджер запущен 24/7!', 'Магазин активен и готов к управлению.', 'success');
+        }, 600);
 
       } catch (err) {
         document.getElementById('chainAuthStage4')?.classList.add('hidden');
         document.getElementById('chainAuthStage3')?.classList.remove('hidden');
         const alertBox = document.getElementById('chainResendAlertBox');
+        const alertTxt = document.getElementById('chainResendAlertText');
+        if (alertTxt) alertTxt.innerText = err.message || 'Код не подтверждён. Проверьте цифры и введите заново.';
         if (alertBox) alertBox.classList.remove('hidden');
-        showToast('Ошибка подтверждения', err.message || 'Проверьте СМС-код и попробуйте снова', 'error');
+        showToast('Код не подтверждён', err.message || 'Проверьте СМС-код и попробуйте снова', 'error');
+        document.getElementById('chainSmsCodeInput')?.focus();
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -8576,11 +8826,60 @@
         localStorage.setItem('majorka_employee_invite_url', inviteUrl);
         localStorage.setItem('majorka_store_knowledge', JSON.stringify(payload));
         window.serverKnowledgeLoaded = true;
-        document.getElementById('chainInviteSuccessBox')?.classList.remove('hidden');
+
+        const inviteBox = document.getElementById('chainInviteSuccessBox');
+        if (inviteBox) {
+          inviteBox.classList.remove('hidden');
+          inviteBox.innerHTML = '<span class="material-symbols-outlined text-base text-gold animate-spin shrink-0" aria-hidden="true">sync</span><span>Открываем ссылку приглашения «Сотрудники» на выделенном слоте магазина...</span>';
+        }
+
+        const openPayload = { chatId: currentChatId, invite_url: inviteUrl };
+        if (targetBot && targetBot.id !== undefined && targetBot.id !== null) {
+          openPayload.bot_id = targetBot.id;
+        }
+        const openRes = await apiFetch(`${API_BASE}/api/avito_open_invite`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(openPayload)
+        });
+        const openData = await openRes.json().catch(() => ({}));
+        if (!openRes.ok || !openData.success) {
+          throw new Error(openData.error || 'Не удалось открыть ссылку приглашения на слоте');
+        }
+
+        const openMeta = { runId: openData.auth_run_id || '', serverTs: Number(openData.server_ts || 0) };
+        const outcome = await waitForAvitoAuthOutcome(openData.session_id || targetBot?.id, 'invite', (msg) => {
+          if (inviteBox && msg) {
+            inviteBox.innerHTML = '<span class="material-symbols-outlined text-base text-gold animate-spin shrink-0" aria-hidden="true">sync</span><span></span>';
+            inviteBox.lastElementChild.textContent = msg;
+          }
+        }, 85000, openMeta);
+
         try { await loadMyBots(); } catch (e) {}
-        showToast('Ссылка-приглашение сохранена!', 'Мы получили приглашение сотрудника Авито PRO. Пожалуйста, не нажимайте «Обновить» в Авито PRO, чтобы ссылка не сгорела.', 'success');
+
+        if (outcome.outcome === 'logged_in') {
+          if (inviteBox) {
+            inviteBox.innerHTML = '<span class="material-symbols-outlined text-base text-emerald-400 shrink-0" aria-hidden="true">verified</span><span>Приглашение «Сотрудники» Авито PRO принято! Магазин активен 24/7.</span>';
+          }
+          document.getElementById('chainAuthStage1')?.classList.add('hidden');
+          document.getElementById('chainAuthStage5')?.classList.remove('hidden');
+          showToast('Приглашение принято!', 'Магазин успешно подключён через «Сотрудники» Авито PRO и работает 24/7.', 'success');
+        } else if (outcome.outcome === 'error') {
+          throw new Error(outcome.error);
+        } else {
+          if (inviteBox) {
+            inviteBox.innerHTML = '<span class="material-symbols-outlined text-base text-gold shrink-0" aria-hidden="true">verified</span><span>Ссылка открыта на слоте магазина. Не нажимайте «Обновить» в разделе «Сотрудники» Авито PRO, чтобы ссылка не сгорела.</span>';
+          }
+          showToast('Ссылка открыта на слоте', outcome.message || 'Проверьте статус магазина в разделе «Мои магазины».', 'info');
+        }
       } catch (err) {
-        showToast('Ошибка отправки', err.message || 'Не удалось сохранить ссылку-приглашение', 'error');
+        const inviteBox = document.getElementById('chainInviteSuccessBox');
+        if (inviteBox) {
+          inviteBox.classList.remove('hidden');
+          inviteBox.innerHTML = '<span class="material-symbols-outlined text-base text-amber-400 shrink-0" aria-hidden="true">warning</span><span></span>';
+          inviteBox.lastElementChild.textContent = err.message || 'Не удалось принять ссылку-приглашение';
+        }
+        showToast('Проверьте приглашение', err.message || 'Не удалось открыть ссылку-приглашение', 'error');
       } finally {
         if (btn) {
           btn.disabled = false;
