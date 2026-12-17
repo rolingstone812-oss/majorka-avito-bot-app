@@ -52,10 +52,10 @@
       },
       {
         "@type": "Question",
-        "name": "Нужно ли передавать пароль от главного профиля и есть ли доступ к кошельку?",
+        "name": "Как подключается магазин Авито и обязательно ли передавать главный пароль?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Пароль от главного аккаунта и доступ к деньгам передавать не требуется. Через раздел «Сотрудники» Авито PRO вы создаёте отдельную группу, где включены только просмотр объявлений и чаты, а финансы и редактирование закрыты."
+          "text": "Основной способ для 90% магазинов — быстрый вход по номеру телефона и проверочному коду СМС за 2 минуты прямо в Личном Кабинете (без второго аккаунта и без тарифа Авито PRO). Для владельцев Авито PRO дополнительно доступен альтернативный вход по приглашению в разделе «Сотрудники», где права ограничены только чатами и просмотром объявлений без доступа к кошельку."
         }
       },
       {
@@ -107,7 +107,7 @@
 
       <nav class="site-nav" aria-label="Основная навигация">
         <a class="nav-link" href="#how-it-works">Как устроено</a>
-        <a class="nav-link" href="#security">Безопасность PRO</a>
+        <a class="nav-link" href="#security">Безопасность</a>
         <a class="nav-link" href="#pricing">Тарифы</a>
         <a class="nav-link" href="#partners">Партнёрам</a>
         <a class="nav-link" href="#faq">Вопросы</a>
@@ -124,8 +124,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <span class="eyebrow">Личный менеджер магазина · 24/7</span>
-          <h1 id="hero-heading">Покупатель на Авито ждёт 3 минуты — и покупает у того, кто ответил первым</h1>
-          <p class="hero-lead">Пока вы заняты отправками, за рулём или спите, личный менеджер MAJORKA отвечает за 15 секунд по вашим ценам, наличию и условиям доставки.</p>
+          <h1 id="hero-heading">Свободные вечера и выходные без телефона в руках — пока личный менеджер ведёт чаты Авито 24/7</h1>
+          <p class="hero-lead">Пока вы отдыхаете с семьёй, спите, за рулём или занимаетесь развитием магазина, личный менеджер продаж MAJORKA отвечает покупателям за 15 секунд по вашим ценам, наличию и условиям доставки.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="./index.html">Открыть Личный кабинет</a>
             <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot" target="_blank" rel="noopener noreferrer">Telegram @avito_deployer_bot</a>
@@ -354,9 +354,9 @@
       <div class="container">
         <div class="cpa-calc-panel">
           <div class="cpa-calc-head">
-            <span class="eyebrow">Расчёт потерь на оплате за контакты (CPA)</span>
-            <h2 id="cpa-calc-heading">Сколько бюджета сгорает в вечерних чатах Авито за месяц</h2>
-            <p>Когда покупатель пишет вечером или в выходной, Авито уже списывает оплату за контакт. Если ответить только утром, до трети таких заявок уходят к тем, кто ответил за минуту.</p>
+            <span class="eyebrow">Калькулятор вечерних и выходных обращений</span>
+            <h2 id="cpa-calc-heading">Сколько заявок магазин упускает вечером и в выходные без ответа за минуту</h2>
+            <p>Вечером, ночью и в выходные покупатели пишут сразу нескольким продавцам и заказывают там, где ответили сразу — без ожидания до утра.</p>
           </div>
 
           <div class="cpa-calc-grid">
@@ -379,12 +379,12 @@
             </div>
 
             <div class="cpa-calc-result">
-              <div class="cpa-metric-label">Сгорает на остывших вечерних контактах в месяц</div>
+              <div class="cpa-metric-label">Потенциал обращений вне рабочего графика в месяц</div>
               <div id="cpa-monthly-loss" class="cpa-metric-value">25 200 ₽</div>
               <p class="cpa-metric-note">При стоимости пробного доступа MAJORKA <strong>990 ₽ за 7 дней</strong> (возврат за 24 ч) сервис окупается с первой спасённой сделки — без дорогого API Авито и с загрузкой каталога за 2 минуты.</p>
               <div class="cpa-calc-actions">
                 <a class="btn btn-primary" href="./index.html">Запустить 7 дней за 990 ₽</a>
-                <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot" target="_blank" rel="noopener noreferrer">Проверить в демо-боте</a>
+                <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot?start=demo" target="_blank" rel="noopener noreferrer">Проверить в демо-боте</a>
               </div>
             </div>
           </div>
@@ -566,7 +566,7 @@
           <details class="faq-item" data-category="security">
             <summary class="faq-question">Нужно ли передавать пароль от главного профиля и есть ли доступ к кошельку?</summary>
             <div class="faq-answer">
-              <p>Пароль от главного аккаунта и доступ к деньгам передавать не требуется. Через раздел «Сотрудники» Авито PRO вы создаёте отдельную группу, где включены только просмотр объявлений и чаты, а финансы и редактирование закрыты. Все скриншоты собраны на странице <a href="./employee-guide.html">Инструкция «Сотрудники»</a>.</p>
+              <p>Основной способ подключения — прямой вход за 2 минуты по номеру телефона и СМС в выделенный изолированный телефонный слот без сложных настроек и без перехода на Авито PRO. Если вы работаете с тарифом Авито PRO, дополнительно доступен вход через раздел «Сотрудники», где права ограничиваются только просмотром объявлений и чатами. Подробности: <a href="./employee-guide.html">Инструкция «Сотрудники»</a>.</p>
             </div>
           </details>
 
@@ -626,7 +626,7 @@
         <div class="footer-col">
           <h2>Платформа</h2>
           <a href="#how-it-works">Как устроено</a>
-          <a href="./employee-guide.html">Инструкция «Сотрудники» PRO</a>
+          <a href="./employee-guide.html">Доп. вход через «Сотрудники»</a>
           <a href="./index.html">Личный кабинет</a>
           <a href="https://t.me/avito_deployer_bot" target="_blank" rel="noopener noreferrer">Telegram @avito_deployer_bot</a>
         </div>
