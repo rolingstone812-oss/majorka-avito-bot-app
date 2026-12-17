@@ -4051,7 +4051,7 @@
         await apiFetch(`${API_BASE}/api/leads/update_status`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lead_id: leadId, status: 'completed' })
+          body: JSON.stringify({ chatId: currentChatId, lead_id: leadId, status: 'completed' })
         });
       } catch (e) {
         console.warn('Status sync error:', e);
@@ -4116,6 +4116,9 @@
     const isForcedGuest = urlParams.has('guest') || urlParams.has('new') || urlParams.has('reset') || urlParams.has('demo');
     if (isForcedGuest) {
       clearAllAuthCookiesAndStorage();
+      try {
+        fetch(`${API_BASE}/api/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+      } catch (e) {}
     }
 
     const paramChatId = isForcedGuest ? null : urlParams.get('chatId');
@@ -4158,6 +4161,9 @@
         localStorage.setItem('majorka_guest_id', savedGuest);
       }
       currentChatId = savedGuest;
+    }
+    if (savedToken) {
+      try { localStorage.setItem('session_token', savedToken); } catch (e) {}
     }
 
     // Strip raw token from address bar immediately while preserving chatId & tab
@@ -4235,6 +4241,9 @@
       const cid = String(currentChatId || '').trim().toLowerCase();
       if (!cid || cid === 'guest' || cid === 'unknown' || cid.startsWith('client_') || cid.startsWith('guest_')) {
         return true;
+      }
+      if (window.currentUserData && window.currentUserData.chatId && !String(window.currentUserData.chatId).startsWith('client_')) {
+        return false;
       }
       const hasTok = Boolean(localStorage.getItem('session_token') || getCookie('session_token'));
       if (!hasTok && !isTelegramMiniApp) {
@@ -4317,6 +4326,7 @@
         const initData = window.Telegram?.WebApp?.initData || '';
         if (tgUser?.id && initData) {
           try {
+            const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
             const tRes = await apiFetch(`${API_BASE}/api/auth/telegram_session`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -4324,7 +4334,8 @@
                 initData,
                 chatId: String(tgUser.id),
                 first_name: tgUser.first_name || '',
-                username: tgUser.username || ''
+                username: tgUser.username || '',
+                referrer_chat_id: savedRef
               })
             });
             const tData = await tRes.json().catch(() => ({}));
@@ -4336,7 +4347,7 @@
         }
 
         const hasToken = !!(localStorage.getItem('session_token') || getCookie('session_token'));
-        const needsServerCheck = hasToken || !String(currentChatId || '').startsWith('client_');
+        const needsServerCheck = hasToken || !isForcedGuest || !String(currentChatId || '').startsWith('client_');
         if (!needsServerCheck) return;
 
         try {
@@ -4344,6 +4355,9 @@
           const meData = await meRes.json().catch(() => ({}));
           if (meRes.ok && meData.success && meData.user && meData.user.chatId) {
             const verifiedId = String(meData.user.chatId);
+            if (meData.session_token) {
+              try { localStorage.setItem('session_token', meData.session_token); } catch (e) {}
+            }
             if (currentChatId !== verifiedId) {
               localStorage.removeItem('majorka_catalog_products');
               localStorage.removeItem('majorka_bots');
@@ -8719,7 +8733,7 @@
         if (status) {
           status.innerText = catalogSynced
             ? 'Товары успешно синхронизированы!'
-            : (syncWarning || 'Вход в Авито подтверждён! Объявления подгрузятся автоматически.');
+            : (syncWarning || 'Вход в Авито подтверждён! Объявления подгрузятся через пару минут.');
         }
 
         await loadMyBots();
@@ -9252,9 +9266,25 @@
       const tgBtn = document.getElementById('settTgActionBtn');
       const state = tgBtn?.dataset?.tgState || 'unlinked';
       if (state === 'unlinked') {
-        const bindUrl = `https://t.me/avito_deployer_bot?start=bind_${encodeURIComponent(currentChatId)}`;
-        window.open(bindUrl, '_blank', 'noopener,noreferrer');
-        showToast('Привязка Telegram', 'Откройте @avito_deployer_bot и нажмите Start — уведомления о заявках подключатся автоматически.', 'info');
+        try {
+          if (tgBtn) tgBtn.disabled = true;
+          const res = await apiFetch(`${API_BASE}/api/user/telegram_bind_link`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chatId: currentChatId })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success || !data.bot_url) {
+            showToast('Не удалось создать ссылку', data.error || 'Попробуйте снова или напишите в @chc332', 'warning');
+            return;
+          }
+          window.open(data.bot_url, '_blank', 'noopener,noreferrer');
+          showToast('Привязка Telegram', 'Откройте @avito_deployer_bot и нажмите Start — ссылка действует 10 минут.', 'info');
+        } catch (e) {
+          showToast('Ошибка сети', 'Не удалось получить одноразовую ссылку привязки', 'error');
+        } finally {
+          if (tgBtn) tgBtn.disabled = false;
+        }
         return;
       }
       if (state === 'linked_primary') {
