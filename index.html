@@ -1266,6 +1266,19 @@
       hint.textContent = valid ? 'Пароль подходит' : 'Не менее 8 символов, 1 латинская буква и 1 цифра';
     }
 
+    // Capture web referral ID from ?ref=... or ?start=ref_...
+    (function captureWebReferral() {
+      try {
+        const qp = new URLSearchParams(window.location.search || '');
+        const raw = (qp.get('ref') || qp.get('start') || '').trim();
+        if (!raw) return;
+        const cleanRef = raw.replace(/^ref_/, '').trim();
+        if (cleanRef && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRef)) {
+          localStorage.setItem('majorka_ref', cleanRef);
+        }
+      } catch (e) {}
+    })();
+
     // Helper: read cookie
     function getCookie(name) {
       const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([\.$?*|{}\(\)\[\]\\\/\+^])/g, '\\$1') + '=([^;]*)'));
@@ -1342,9 +1355,10 @@
       }
       authStatus('Подтверждаем аккаунт Google…', 'info');
       try {
+        const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
         const res = await apiFetch(`${API_BASE}/api/auth/google`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential: response.credential })
+          body: JSON.stringify({ credential: response.credential, referrer_chat_id: savedRef })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success || !data.session_token || !data.user?.chatId) throw new Error(data.error || 'Не удалось войти через Google');
@@ -1364,10 +1378,11 @@
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 8000);
+          const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
           const res = await apiFetch(`${API_BASE}/api/auth/telegram_session`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
-            body: JSON.stringify({ initData, chatId: String(user.id), first_name: user.first_name || '', username: user.username || '' })
+            body: JSON.stringify({ initData, chatId: String(user.id), first_name: user.first_name || '', username: user.username || '', referrer_chat_id: savedRef })
           });
           clearTimeout(timeoutId);
           const data = await res.json().catch(() => ({}));
@@ -1536,7 +1551,11 @@
       try {
         const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/email_login';
         const body = { email, password };
-        if (authMode === 'register') body.first_name = document.getElementById('nameInput').value.trim();
+        if (authMode === 'register') {
+          body.first_name = document.getElementById('nameInput').value.trim();
+          const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
+          if (savedRef) body.referrer_chat_id = savedRef;
+        }
 
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -1679,6 +1698,21 @@
 
       // Default to registration mode for first-time visitors
       setAuthMode('register');
+
+      // Non-blocking real visit telemetry
+      try {
+        fetch(`${API_BASE}/api/track_visit`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({
+            page: window.location.pathname || '/index.html',
+            event: 'page_view',
+            referrer: (document.referrer || '').slice(0, 240),
+            utm: (window.location.search || '').slice(0, 180)
+          }),
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
     });
 
     document.addEventListener('keydown', (event) => {
