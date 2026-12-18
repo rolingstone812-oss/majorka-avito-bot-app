@@ -2159,38 +2159,111 @@
 
       <!-- REFERRAL LINK BOX -->
       <div class="glass-box p-6 sm:p-8 space-y-4 border-white/10 bg-gold/[0.02]">
-        <div class="flex items-center gap-2 text-gold font-bold text-sm">
-          <span class="material-symbols-outlined text-base" aria-hidden="true">share</span>
-          <span>Ваша персональная партнерская ссылка:</span>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-gold font-bold text-sm">
+            <span class="material-symbols-outlined text-base" aria-hidden="true">share</span>
+            <span>Ссылка для клиентов (презентация + подключение):</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="refWebInfoLinkInput" aria-label="Партнерская ссылка на сайт" readonly value="" placeholder="Генерируем ссылку на сайт..." class="flex-1 px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-white font-mono text-xs focus:outline-none">
+            <button onclick="copyWebRefLink()" class="btn-gold min-h-[44px] px-6 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span>
+              <span>Копировать для клиента</span>
+            </button>
+          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="refLinkInput" aria-label="Персональная партнерская ссылка" readonly value="" placeholder="Генерируем персональную ссылку..." class="flex-1 px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-gold font-mono text-xs focus:outline-none">
-          <button onclick="copyRefLink()" class="btn-gold min-h-[44px] px-6 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
-            <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span>
-            <span>Копировать ссылку</span>
-          </button>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-2 text-white/75 font-semibold text-xs">
+            <span class="material-symbols-outlined text-sm text-gold" aria-hidden="true">send</span>
+            <span>Прямая ссылка в Telegram @avito_deployer_bot:</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="refLinkInput" aria-label="Персональная партнерская ссылка" readonly value="" placeholder="Генерируем персональную ссылку..." class="flex-1 px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-gold font-mono text-xs focus:outline-none">
+            <button onclick="copyRefLink()" class="px-6 py-3.5 min-h-[44px] rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-white flex items-center justify-center gap-2 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">content_copy</span>
+              <span>Копировать Telegram</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- STATS 3 CARDS -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <!-- STATS 4 CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="glass-box p-5 space-y-1">
-          <div class="text-xs text-white/40 font-medium">Приглашено партнеров</div>
+          <div class="text-xs text-white/40 font-medium">Приглашено клиентов</div>
           <div id="refInvitedCount" class="font-outfit font-extrabold text-3xl text-white">0 чел.</div>
-          <div class="text-[11px] text-white/40 mt-1">Регистраций по вашей ссылке</div>
+          <div class="text-[11px] text-white/40 mt-1">Регистраций по вашим ссылкам</div>
         </div>
 
         <div class="glass-box p-5 space-y-1">
-          <div class="text-xs text-white/40 font-medium">Партнёрское вознаграждение</div>
-          <div class="font-outfit font-extrabold text-3xl text-gold">до 30%</div>
+          <div class="text-xs text-white/40 font-medium">Активных магазинов</div>
+          <div id="refActiveStoresCount" class="font-outfit font-extrabold text-3xl text-white">0</div>
+          <div class="text-[11px] text-white/40 mt-1">Подключено и в работе 24/7</div>
+        </div>
+
+        <div class="glass-box p-5 space-y-1">
+          <div class="text-xs text-white/40 font-medium">Начислено за всё время</div>
+          <div id="refBonusEarned" class="font-outfit font-extrabold text-3xl text-gold">0 ₽</div>
           <div class="text-[11px] text-gold mt-1">30% → 20% → 15% → 10% (4 месяца)</div>
         </div>
 
         <div class="glass-box p-5 space-y-1">
-          <div class="text-xs text-white/40 font-medium">Реферальные бонусы</div>
-          <div id="refBonusEarned" class="font-outfit font-extrabold text-3xl text-status-green">0 ₽</div>
-          <div class="text-[11px] text-status-green mt-1">Доступно для оплаты тарифов</div>
+          <div class="text-xs text-white/40 font-medium">Доступно к выводу</div>
+          <div id="refAvailableBalance" class="font-outfit font-extrabold text-3xl text-status-green">0 ₽</div>
+          <div class="text-[11px] text-status-green mt-1">На балансе (вывод от 100 ₽)</div>
+        </div>
+      </div>
+
+      <!-- PARTNER STORES TABLE -->
+      <div class="glass-box p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-outfit font-bold text-lg text-white">Мои подключённые магазины</h3>
+            <p class="text-xs text-white/45 mt-0.5">Статус подключения, текущий месяц начислений (1–4) и доход по каждому клиенту</p>
+          </div>
+          <button onclick="loadPartnerDashboard(true)" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer transition-colors self-start sm:self-auto">Обновить список</button>
+        </div>
+        <div id="partnerStoresList" class="space-y-2.5 text-xs text-white/70">
+          <div class="p-4 rounded-xl bg-white/5 border border-white/10 text-white/50">Загружаем подключённые магазины...</div>
+        </div>
+      </div>
+
+      <!-- WITHDRAWALS & ACCRUAL HISTORY -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-box p-6 space-y-4">
+          <div>
+            <h3 class="font-outfit font-bold text-lg text-white">Выплата вознаграждения</h3>
+            <p class="text-xs text-white/45 mt-0.5">Вывод на карту или СБП от 100 ₽ в течение 24 часов (или через @chc332)</p>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label for="withdrawAmountInput" class="block text-[11px] text-white/60 mb-1">Сумма вывода (₽)</label>
+              <input type="number" id="withdrawAmountInput" min="100" step="10" placeholder="Например: 1947" class="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-gold/50">
+            </div>
+            <div>
+              <label for="withdrawDetailsInput" class="block text-[11px] text-white/60 mb-1">Реквизиты (номер СБП + банк или карта)</label>
+              <input type="text" id="withdrawDetailsInput" maxlength="200" placeholder="СБП +7 999 000-00-00, Т-Банк" class="w-full px-4 py-3 bg-black/40 border border-white/10 rounded-xl text-white text-xs focus:outline-none focus:border-gold/50">
+            </div>
+            <button onclick="submitPartnerWithdraw()" class="w-full btn-gold min-h-[44px] px-5 py-3 rounded-xl text-xs font-bold cursor-pointer">Запросить выплату</button>
+            <div id="withdrawFormStatus" class="text-xs text-white/60 hidden"></div>
+          </div>
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="text-xs font-semibold text-white/75">Заявки на вывод</div>
+            <div id="partnerWithdrawalsList" class="space-y-2 text-xs text-white/60">
+              <div class="text-white/45">Заявок на вывод пока нет.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-box p-6 space-y-4">
+          <div>
+            <h3 class="font-outfit font-bold text-lg text-white">История начислений</h3>
+            <p class="text-xs text-white/45 mt-0.5">Прозрачный журнал каждой оплаты приглашённых магазинов</p>
+          </div>
+          <div id="partnerAccrualsList" class="space-y-2 text-xs text-white/70 max-h-96 overflow-y-auto pr-1">
+            <div class="p-4 rounded-xl bg-white/5 border border-white/10 text-white/50">Начислений пока нет.</div>
+          </div>
         </div>
       </div>
 
@@ -7708,6 +7781,15 @@
       if (invitedEl) invitedEl.innerText = `${invited} чел.`;
       const bonusEl = document.getElementById('refBonusEarned');
       if (bonusEl) bonusEl.innerText = `${bonus.toLocaleString('ru-RU')} ₽`;
+      const availEl = document.getElementById('refAvailableBalance');
+      if (availEl) {
+        const balNum = Number(src.available_balance ?? usr.balance ?? window.currentUserData?.balance ?? 0);
+        availEl.innerText = `${(Number.isFinite(balNum) && balNum >= 0 ? balNum : 0).toLocaleString('ru-RU')} ₽`;
+      }
+      const activeEl = document.getElementById('refActiveStoresCount');
+      if (activeEl && src.active_stores_count !== undefined) {
+        activeEl.innerText = String(Math.max(0, Number(src.active_stores_count) || 0));
+      }
     }
 
     function updateRefLinkDisplay() {
@@ -7715,16 +7797,235 @@
       if (input && currentChatId) {
         input.value = `https://t.me/avito_deployer_bot?start=ref_${encodeURIComponent(currentChatId)}`;
       }
+      const webInput = document.getElementById('refWebInfoLinkInput');
+      if (webInput && currentChatId) {
+        webInput.value = `https://majorka.online/info.html?ref=${encodeURIComponent(currentChatId)}`;
+      }
       renderReferralCounters(window.currentUserData || {});
+      loadPartnerDashboard(false);
+    }
+
+    function copyWebRefLink() {
+      const input = document.getElementById('refWebInfoLinkInput');
+      if (input && input.value) {
+        input.select();
+        navigator.clipboard?.writeText ? navigator.clipboard.writeText(input.value) : document.execCommand('copy');
+        showToast('Ссылка на сайт скопирована', 'Отправьте её клиенту — регистрация закрепится за вами!', 'success');
+      }
     }
 
     function copyRefLink() {
-      updateRefLinkDisplay();
       const input = document.getElementById('refLinkInput');
       if (input) {
+        if (!input.value && currentChatId) {
+          input.value = `https://t.me/avito_deployer_bot?start=ref_${encodeURIComponent(currentChatId)}`;
+        }
         input.select();
         navigator.clipboard?.writeText ? navigator.clipboard.writeText(input.value) : document.execCommand('copy');
         showToast('Ссылка скопирована', 'Партнерская ссылка сохранена в буфер обмена!', 'success');
+      }
+    }
+
+    function _renderEmptyPartnerBox(container, text) {
+      if (!container) return;
+      container.replaceChildren();
+      const div = document.createElement('div');
+      div.className = 'p-4 rounded-xl bg-white/5 border border-white/10 text-white/50';
+      div.textContent = text;
+      container.appendChild(div);
+    }
+
+    function renderPartnerStores(stores) {
+      const box = document.getElementById('partnerStoresList');
+      if (!box) return;
+      if (!Array.isArray(stores) || stores.length === 0) {
+        _renderEmptyPartnerBox(box, 'Пока нет подключённых магазинов. Отправьте клиенту вашу ссылку — сразу после регистрации он появится здесь.');
+        return;
+      }
+      box.replaceChildren();
+      stores.forEach((st) => {
+        const row = document.createElement('div');
+        row.className = 'p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+        const left = document.createElement('div');
+        left.className = 'space-y-1';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'flex items-center flex-wrap gap-2';
+        const title = document.createElement('strong');
+        title.className = 'text-white text-sm';
+        title.textContent = st.store_name || 'Магазин Авито';
+        const badge = document.createElement('span');
+        const stCode = String(st.status_code || '');
+        badge.className = stCode === 'active'
+          ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+          : (stCode === 'paid_setup'
+            ? 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30'
+            : 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-white/70');
+        badge.textContent = st.status_label || 'В работе';
+        titleRow.append(title, badge);
+
+        const meta = document.createElement('div');
+        meta.className = 'text-[11px] text-white/50';
+        const monthsTxt = `Месяц ${Number(st.paid_months || 0)}/4`;
+        const nextTxt = Number(st.next_rate_pct || 0) > 0 ? `следующая ставка ${st.next_rate_pct}%` : '4 месяца завершены';
+        const expTxt = st.paid_until ? `оплачен до ${st.paid_until}` : `добавлен ${st.created_at || '—'}`;
+        meta.textContent = `${st.niche || 'Авито магазин'} • ${monthsTxt} (${nextTxt}) • ${expTxt}`;
+
+        left.append(titleRow, meta);
+
+        const right = document.createElement('div');
+        right.className = 'text-left sm:text-right shrink-0';
+        const sumEl = document.createElement('div');
+        sumEl.className = 'font-outfit font-bold text-base text-gold';
+        sumEl.textContent = `+${Number(st.earned_bonus || 0).toLocaleString('ru-RU')} ₽`;
+        const subEl = document.createElement('div');
+        subEl.className = 'text-[11px] text-white/45';
+        subEl.textContent = st.trial_paid ? 'Пробный 7 дн. оплачен' : 'Начислено вам';
+        right.append(sumEl, subEl);
+
+        row.append(left, right);
+        box.appendChild(row);
+      });
+    }
+
+    function renderPartnerAccruals(accruals) {
+      const box = document.getElementById('partnerAccrualsList');
+      if (!box) return;
+      if (!Array.isArray(accruals) || accruals.length === 0) {
+        _renderEmptyPartnerBox(box, 'Начислений пока нет — они появляются мгновенно после оплаты клиента.');
+        return;
+      }
+      box.replaceChildren();
+      accruals.forEach((ac) => {
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3';
+        const left = document.createElement('div');
+        left.className = 'space-y-0.5';
+        const t = document.createElement('div');
+        t.className = 'text-white font-semibold';
+        t.textContent = `${ac.store_name || 'Магазин'} • ${ac.tariff_label || 'Тариф'}`;
+        const m = document.createElement('div');
+        m.className = 'text-[11px] text-white/45';
+        m.textContent = `${ac.created_at || ''} • Оплата ${Number(ac.payment_amount || 0).toLocaleString('ru-RU')} ₽ (${ac.rate_pct || 0}%)`;
+        left.append(t, m);
+
+        const val = document.createElement('div');
+        val.className = 'font-outfit font-bold text-sm text-status-green shrink-0';
+        val.textContent = `+${Number(ac.bonus_amount || 0).toLocaleString('ru-RU')} ₽`;
+        row.append(left, val);
+        box.appendChild(row);
+      });
+    }
+
+    function renderPartnerWithdrawals(withdrawals) {
+      const box = document.getElementById('partnerWithdrawalsList');
+      if (!box) return;
+      if (!Array.isArray(withdrawals) || withdrawals.length === 0) {
+        _renderEmptyPartnerBox(box, 'Заявок на вывод пока нет.');
+        return;
+      }
+      box.replaceChildren();
+      withdrawals.forEach((wd) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
+        const left = document.createElement('div');
+        left.className = 'space-y-0.5';
+        const t = document.createElement('div');
+        t.className = 'text-white font-semibold';
+        t.textContent = `#${wd.id} • ${Number(wd.amount || 0).toLocaleString('ru-RU')} ₽`;
+        const m = document.createElement('div');
+        m.className = 'text-[11px] text-white/45';
+        m.textContent = `${wd.created_at || ''} • ${wd.payout_details || ''}`;
+        left.append(t, m);
+
+        const st = document.createElement('span');
+        st.className = wd.status === 'paid'
+          ? 'text-[11px] font-bold text-status-green'
+          : (wd.status === 'rejected' ? 'text-[11px] font-bold text-red-400' : 'text-[11px] font-bold text-gold');
+        st.textContent = wd.status_label || wd.status || 'В обработке';
+        row.append(left, st);
+        box.appendChild(row);
+      });
+    }
+
+    async function loadPartnerDashboard(forceRefresh) {
+      if (!currentChatId || String(currentChatId).startsWith('guest_')) {
+        renderPartnerStores([]);
+        renderPartnerAccruals([]);
+        renderPartnerWithdrawals([]);
+        return;
+      }
+      try {
+        const res = await apiFetch(`${API_BASE}/api/partner/dashboard?chatId=${encodeURIComponent(currentChatId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.success) return;
+
+        if (data.links) {
+          const tgInp = document.getElementById('refLinkInput');
+          if (tgInp && data.links.tg_url) tgInp.value = data.links.tg_url;
+          const webInp = document.getElementById('refWebInfoLinkInput');
+          if (webInp && data.links.web_info_url) webInp.value = data.links.web_info_url;
+        }
+        const sum = data.summary || {};
+        renderReferralCounters({
+          referrals_count: sum.invited_count,
+          referral_bonus: sum.total_earned,
+          available_balance: sum.available_balance,
+          active_stores_count: sum.active_stores_count,
+        });
+        renderPartnerStores(data.stores || []);
+        renderPartnerAccruals(data.accruals || []);
+        renderPartnerWithdrawals(data.withdrawals || []);
+        if (forceRefresh) {
+          showToast('Обновлено', 'Список магазинов и начисления актуальны.', 'success');
+        }
+      } catch (_err) {}
+    }
+
+    async function submitPartnerWithdraw() {
+      const statusEl = document.getElementById('withdrawFormStatus');
+      const setFormStatus = (msg, isErr) => {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.className = isErr ? 'text-xs text-red-400' : 'text-xs text-status-green';
+      };
+
+      const amount = Number(document.getElementById('withdrawAmountInput')?.value || 0);
+      const details = String(document.getElementById('withdrawDetailsInput')?.value || '').trim();
+      if (!Number.isFinite(amount) || amount < 100) {
+        setFormStatus('Укажите сумму от 100 ₽.', true);
+        return;
+      }
+      if (details.length < 5) {
+        setFormStatus('Укажите номер СБП и банк или номер карты.', true);
+        return;
+      }
+
+      setFormStatus('Отправляем заявку на вывод...', false);
+      try {
+        const res = await apiFetch(`${API_BASE}/api/partner/withdraw_request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chatId: currentChatId,
+            amount: amount,
+            payout_details: details,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setFormStatus(data?.error || 'Не удалось оформить заявку.', true);
+          return;
+        }
+        setFormStatus(data.message || 'Заявка на вывод принята!', false);
+        const amtInp = document.getElementById('withdrawAmountInput');
+        if (amtInp) amtInp.value = '';
+        await loadPartnerDashboard(false);
+        if (typeof loadStats === 'function') loadStats();
+      } catch (_err) {
+        setFormStatus('Ошибка сети. Попробуйте снова или напишите @chc332.', true);
       }
     }
   
