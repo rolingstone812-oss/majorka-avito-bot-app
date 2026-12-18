@@ -477,12 +477,31 @@
     try {
       const qp = new URLSearchParams(window.location.search || '');
       const raw = (qp.get('ref') || qp.get('start') || '').trim();
-      if (raw) {
-        const cleanRef = raw.replace(/^ref_/, '').trim();
-        if (cleanRef && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRef)) {
-          localStorage.setItem('majorka_ref', cleanRef);
+      const cleanRefFromUrl = raw.replace(/^ref_/, '').trim();
+      const isClientRefView = Boolean(raw && cleanRefFromUrl && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRefFromUrl));
+
+      if (isClientRefView) {
+        localStorage.setItem('majorka_ref', cleanRefFromUrl);
+        const partnersSec = document.getElementById('partners');
+        if (partnersSec) {
+          partnersSec.hidden = true;
         }
+        const pricingFilterBtn = document.querySelector('.faq-filter-btn[data-category="pricing"]');
+        if (pricingFilterBtn) {
+          pricingFilterBtn.textContent = 'Тарифы';
+        }
+        document.querySelectorAll('.faq-item').forEach((faqEl) => {
+          const sum = faqEl.querySelector('.faq-question');
+          const ans = faqEl.querySelector('.faq-answer p');
+          if (sum && /партнёр|авитолог/i.test(sum.textContent || '')) {
+            sum.textContent = 'Как устроен возврат средств в течение 24 часов?';
+            if (ans) {
+              ans.textContent = 'Если в первые сутки пробного периода вы поймёте, что сервис не подходит вашему магазину, напишите в поддержку @chc332 — мы вернём 100% оплаты без лишних вопросов.';
+            }
+          }
+        });
       }
+
       const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
       if (!savedRef || !/^[A-Za-z0-9_:-]{1,64}$/.test(savedRef)) {
         return;
@@ -508,12 +527,12 @@
   };
 
   const init = () => {
+    initReferralTracking();
     initFaqExplorer();
     initImageLightbox();
     initGuideChecklist();
     initCopyButtons();
     initCpaCalculator();
-    initReferralTracking();
     initVisitTracking();
   };
 
