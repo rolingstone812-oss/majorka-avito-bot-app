@@ -1402,7 +1402,10 @@
 
       // Desktop / Web Browser: Fast direct handshake with @avito_deployer_bot
       authStatus('Создаём сессию быстрого входа через Telegram…', 'info');
-      const fallbackBotUrl = 'https://t.me/avito_deployer_bot?start=auth';
+      const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
+      const fallbackBotUrl = savedRef
+        ? `https://t.me/avito_deployer_bot?start=ref_${encodeURIComponent(savedRef)}`
+        : 'https://t.me/avito_deployer_bot?start=auth';
       let ticketId = null;
       let botUrl = fallbackBotUrl;
 
@@ -1411,6 +1414,8 @@
         const timeoutId = setTimeout(() => controller.abort(), 6000);
         const ticketRes = await apiFetch(`${API_BASE}/api/auth/telegram_qr_start`, {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(savedRef ? { referrer_chat_id: savedRef } : {}),
           signal: controller.signal
         });
         clearTimeout(timeoutId);
