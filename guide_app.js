@@ -473,12 +473,47 @@
     });
   };
 
+  const initReferralTracking = () => {
+    try {
+      const qp = new URLSearchParams(window.location.search || '');
+      const raw = (qp.get('ref') || qp.get('start') || '').trim();
+      if (raw) {
+        const cleanRef = raw.replace(/^ref_/, '').trim();
+        if (cleanRef && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRef)) {
+          localStorage.setItem('majorka_ref', cleanRef);
+        }
+      }
+      const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
+      if (!savedRef || !/^[A-Za-z0-9_:-]{1,64}$/.test(savedRef)) {
+        return;
+      }
+
+      document.querySelectorAll('a[href]').forEach((link) => {
+        const rawHref = (link.getAttribute('href') || '').trim();
+        if (!rawHref) return;
+        if (rawHref.startsWith('https://t.me/avito_deployer_bot') && !rawHref.includes('start=')) {
+          const sep = rawHref.includes('?') ? '&' : '?';
+          link.setAttribute('href', rawHref + sep + 'start=ref_' + encodeURIComponent(savedRef));
+          return;
+        }
+        if (/^(?:\.\/)?index\.html(?:\?.*)?(?:#.*)?$|^https:\/\/majorka\.online\/(?:index\.html)?(?:\?.*)?(?:#.*)?$/i.test(rawHref) && !rawHref.includes('ref=')) {
+          const hashIdx = rawHref.indexOf('#');
+          const basePart = hashIdx >= 0 ? rawHref.slice(0, hashIdx) : rawHref;
+          const hashPart = hashIdx >= 0 ? rawHref.slice(hashIdx) : '';
+          const sep = basePart.includes('?') ? '&' : '?';
+          link.setAttribute('href', basePart + sep + 'ref=' + encodeURIComponent(savedRef) + hashPart);
+        }
+      });
+    } catch (_err) {}
+  };
+
   const init = () => {
     initFaqExplorer();
     initImageLightbox();
     initGuideChecklist();
     initCopyButtons();
     initCpaCalculator();
+    initReferralTracking();
     initVisitTracking();
   };
 
