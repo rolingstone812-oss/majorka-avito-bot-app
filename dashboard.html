@@ -2171,6 +2171,7 @@
               <span>Копировать для клиента</span>
             </button>
           </div>
+          <p class="text-[11px] text-white/45">При переходе клиента по этой ссылке блок партнёрских процентов на презентации автоматически скрывается — заказчик видит только сервис и тарифы.</p>
         </div>
 
         <div class="space-y-2 pt-2 border-t border-white/10">
@@ -5356,6 +5357,10 @@
       const refInput = document.getElementById('refLinkInput');
       if (refInput) {
         refInput.value = 'https://t.me/avito_deployer_bot?start=ref_' + encodeURIComponent(currentChatId || '');
+      }
+      const webRefInput = document.getElementById('refWebInfoLinkInput');
+      if (webRefInput) {
+        webRefInput.value = 'https://majorka.online/info.html?ref=' + encodeURIComponent(currentChatId || '');
       }
       const idEl = document.getElementById('settUserIdText');
       if (idEl && currentChatId) idEl.innerText = currentChatId;
