@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MAJORKA — Личный менеджер продаж 24/7 для магазинов на Авито</title>
-  <meta name="description" content="Покупатель на Авито ждёт 3 минуты — и покупает у того, кто ответил первым. Личный менеджер MAJORKA отвечает за 15 секунд по вашим ценам, наличию и условиям доставки.">
+  <meta name="description" content="Личный менеджер MAJORKA отвечает покупателям на Авито за 15 секунд 24/7 по вашим ценам, наличию и доставке. Свободные вечера и выходные + калькулятор окупаемости под ваш магазин.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://majorka.online/info.html">
   <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="MAJORKA">
   <meta property="og:url" content="https://majorka.online/info.html">
   <meta property="og:title" content="MAJORKA — Личный менеджер продаж 24/7 для магазинов на Авито">
-  <meta property="og:description" content="Ответ покупателям на Авито за 15 секунд 24/7 по вашим ценам, наличию и условиям доставки. Пробный доступ 7 дней за 990 ₽ с гарантией возврата 24 часа.">
+  <meta property="og:description" content="Ответ покупателям на Авито за 15 секунд 24/7 и свободные вечера без телефона. Посчитайте время и окупаемость на калькуляторе. Пробный доступ 7 дней за 990 ₽ с гарантией возврата 24 часа.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -81,6 +81,14 @@
           "@type": "Answer",
           "text": "В течение 24 часов после оплаты пробного периода можно вернуть 100% суммы через поддержку @chc332. Для авитологов действует реферальная программа на первые 4 месяца клиента: 30% за 1-й месяц (пробник 990 ₽ тоже даёт 30%), 20% за 2-й, 15% за 3-й и 10% за 4-й месяц."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Как посчитать окупаемость MAJORKA и сэкономленное время для моего магазина?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "На странице majorka.online/info.html#calculator доступен интерактивный калькулятор: укажите количество чатов в день, средний чек заказа и долю задержанных ответов вечером и в выходные — расчёт покажет свободные часы в месяц, потенциал сохранённых заказов и срок окупаемости тарифа."
+        }
       }
     ]
   }
@@ -116,6 +124,7 @@
       <nav class="site-nav" aria-label="Основная навигация">
         <a class="nav-link" href="#how-it-works">Как устроено</a>
         <a class="nav-link" href="#security">Безопасность</a>
+        <a class="nav-link" href="#calculator">Калькулятор</a>
         <a class="nav-link" href="#pricing">Тарифы</a>
         <a class="nav-link" href="#partners">Партнёрам</a>
         <a class="nav-link" href="#faq">Вопросы</a>
@@ -359,41 +368,65 @@
       </div>
     </section>
 
-    <section id="cpa-calc" class="section" aria-labelledby="cpa-calc-heading">
+    <section id="calculator" class="section" aria-labelledby="calculator-heading">
+      <span id="cpa-calc" aria-hidden="true"></span>
       <div class="container">
         <div class="cpa-calc-panel">
           <div class="cpa-calc-head">
-            <span class="eyebrow">Калькулятор вечерних и выходных обращений</span>
-            <h2 id="cpa-calc-heading">Сколько заявок магазин упускает вечером и в выходные без ответа за минуту</h2>
-            <p>Вечером, ночью и в выходные покупатели пишут сразу нескольким продавцам и заказывают там, где ответили сразу — без ожидания до утра.</p>
+            <span class="eyebrow">Калькулятор времени и окупаемости</span>
+            <h2 id="calculator-heading">Сколько личного времени и заказов забирают чаты Авито</h2>
+            <p>Подставьте показатели своего магазина — увидите, сколько часов в месяц вернётся на отдых, семью и развитие и с какого заказа окупается личный менеджер.</p>
           </div>
 
           <div class="cpa-calc-grid">
             <div class="cpa-calc-controls">
               <div class="cpa-field">
                 <div class="cpa-field-row">
-                  <label for="cpa-daily-chats">Обращений в чатах Авито в день</label>
-                  <output id="cpa-daily-chats-val" for="cpa-daily-chats">20 чатов</output>
+                  <label for="calc-daily-chats">Сообщений в чатах Авито в день</label>
+                  <output id="calc-daily-chats-val" for="calc-daily-chats">25 чатов</output>
                 </div>
-                <input id="cpa-daily-chats" class="cpa-range" type="range" min="5" max="100" step="5" value="20">
+                <input id="calc-daily-chats" class="cpa-range" type="range" min="5" max="150" step="5" value="25">
               </div>
 
               <div class="cpa-field">
                 <div class="cpa-field-row">
-                  <label for="cpa-contact-price">Средняя цена целевого контакта (CPA)</label>
-                  <output id="cpa-contact-price-val" for="cpa-contact-price">120 ₽</output>
+                  <label for="calc-avg-check">Средний чек заказа</label>
+                  <output id="calc-avg-check-val" for="calc-avg-check">4 500 ₽</output>
                 </div>
-                <input id="cpa-contact-price" class="cpa-range" type="range" min="30" max="500" step="10" value="120">
+                <input id="calc-avg-check" class="cpa-range" type="range" min="1000" max="50000" step="500" value="4500">
+              </div>
+
+              <div class="cpa-field">
+                <div class="cpa-field-row">
+                  <label for="calc-delayed-chats">Чатов в день ждут ответа &gt;15 мин (вечер, дорога, выходные)</label>
+                  <output id="calc-delayed-chats-val" for="calc-delayed-chats">6 чатов</output>
+                </div>
+                <input id="calc-delayed-chats" class="cpa-range" type="range" min="1" max="50" step="1" value="6">
               </div>
             </div>
 
             <div class="cpa-calc-result">
-              <div class="cpa-metric-label">Потенциал обращений вне рабочего графика в месяц</div>
-              <div id="cpa-monthly-loss" class="cpa-metric-value">25 200 ₽</div>
-              <p class="cpa-metric-note">При стоимости пробного доступа MAJORKA <strong>990 ₽ за 7 дней</strong> (возврат за 24 ч) сервис окупается с первой спасённой сделки — без дорогого API Авито и с загрузкой каталога за 2 минуты.</p>
+              <div class="calc-metrics-grid">
+                <div class="calc-metric-card">
+                  <div class="cpa-metric-label">Свободного времени</div>
+                  <div id="calc-saved-hours" class="cpa-metric-value">~28 ч/мес</div>
+                  <div id="calc-saved-days" class="calc-metric-sub">≈ 3,5 рабочих дня без телефона</div>
+                </div>
+                <div class="calc-metric-card">
+                  <div class="cpa-metric-label">Не остынут в ожидании</div>
+                  <div id="calc-saved-orders" class="cpa-metric-value">14–25</div>
+                  <div class="calc-metric-sub">потенциальных заказов в месяц</div>
+                </div>
+                <div class="calc-metric-card">
+                  <div class="cpa-metric-label">Окупаемость 6 490 ₽</div>
+                  <div id="calc-payback-orders" class="cpa-metric-value">с 2 заказов</div>
+                  <div id="calc-payback-days" class="calc-metric-sub">ориентир 3–5 дней</div>
+                </div>
+              </div>
+              <p class="calc-disclaimer">Ориентировочный расчёт: ~3 мин на типовой диалог (75% рутины) и консервативно 8–14% спасённых заказов из задержанных обращений. Пробные 7 дней за 990 ₽ (возврат за 24 ч) окупаются с первой сделки.</p>
               <div class="cpa-calc-actions">
-                <a class="btn btn-primary" href="./index.html">Запустить 7 дней за 990 ₽</a>
-                <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot?start=demo" target="_blank" rel="noopener noreferrer">Проверить в демо-боте</a>
+                <a class="btn btn-primary" href="./index.html">Открыть 7 дней за 990 ₽</a>
+                <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot?start=demo" target="_blank" rel="noopener noreferrer">Проверить на своём товаре в Telegram</a>
               </div>
             </div>
           </div>
