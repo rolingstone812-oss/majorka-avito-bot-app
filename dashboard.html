@@ -1765,6 +1765,36 @@
         <p class="text-xs sm:text-sm text-white/50">Прямое списание с баланса и мгновенный запуск магазина без скрытых платежей</p>
       </div>
 
+      <!-- ONE-TIME 7-DAY FREE WEEK PROMO (STRICTLY FIRST 2 BRAND-NEW ACCOUNTS; HIDDEN BY DEFAULT) -->
+      <div id="freeWeekPromoBanner" class="hidden max-w-6xl mx-auto glass-box p-6 sm:p-7 border border-gold/40 bg-gradient-to-br from-[#1b1a14] via-[#161619] to-[#161619] rounded-2xl sm:rounded-3xl shadow-[0_0_40px_rgba(255,221,45,0.08)]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="space-y-2.5 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-black bg-gold px-3 py-1 rounded-full">
+                ДЛЯ ПЕРВЫХ 2 НОВЫХ МАГАЗИНОВ
+              </span>
+              <span class="text-[10px] sm:text-xs font-bold text-gold bg-gold/10 px-2.5 py-1 rounded-full border border-gold/30">
+                ОСТАЛОСЬ <span id="freeWeekSlotsLeft">2</span> ИЗ 2
+              </span>
+            </div>
+            <h3 class="font-outfit font-extrabold text-2xl sm:text-3xl text-white">Неделя бесплатно — <span class="text-gold">0 ₽</span></h3>
+            <p class="text-xs sm:text-sm text-white/70 leading-relaxed">
+              7 дней полной работы личного менеджера продаж 24/7 без карты и скрытых списаний. Строго 1 раз на новый аккаунт.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row md:flex-col items-stretch gap-2.5 shrink-0 md:min-w-[260px]">
+            <button type="button" id="btnActivateFreeWeek" onclick="activateFreeWeek()" class="btn-gold px-6 py-3.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer touch-press">
+              <span class="material-symbols-outlined text-base" aria-hidden="true">rocket_launch</span>
+              <span id="btnActivateFreeWeekText">Активировать 7 дней бесплатно (0 ₽)</span>
+            </button>
+            <a href="https://t.me/chc332" target="_blank" rel="noopener noreferrer" class="btn-ghost px-4 py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1.5 text-white/70 hover:text-white">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">support_agent</span>
+              <span>Настроить под ключ через @chc332</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <!-- PRICING 3 CARDS GRID -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch max-w-6xl mx-auto">
         
@@ -4352,6 +4382,8 @@
     let userBalanceVal = 0;
     let userTrialUsed = 0;
     let userSlotsCount = 0;
+    let userFreeWeekEligible = false;
+    let userFreeWeekSlotsLeft = 0;
     userBotsList = [];
 
     function resolveUserDisplayName(userObj, tgObj, isOwnerFlag, chatIdStr) {
@@ -4459,6 +4491,8 @@
             userBalanceVal = Number(meData.user.balance || 0);
             userSlotsCount = Number(meData.user.slots_count || 0);
             userTrialUsed = (Number(meData.user.trial_used || 0) === 1 || Number(meData.user.total_purchases || 0) > 0 || isOwner) ? 1 : 0;
+            userFreeWeekEligible = Boolean(meData.user.free_week_eligible);
+            userFreeWeekSlotsLeft = Number(meData.user.free_week_slots_left || 0);
             localStorage.setItem('majorka_balance', userBalanceVal);
             localStorage.setItem('majorka_slots_count', userSlotsCount);
             if (userTrialUsed === 1) localStorage.setItem('majorka_trial_used', '1');
@@ -4466,6 +4500,7 @@
 
             if (typeof renderUserBalance === 'function') renderUserBalance(userBalanceVal);
             if (typeof renderTrialStatusUI === 'function') renderTrialStatusUI();
+            if (typeof renderFreeWeekPromoUI === 'function') renderFreeWeekPromoUI();
             if (typeof initChainLocksState === 'function') initChainLocksState();
             if (typeof updateQuotaBannerUI === 'function') updateQuotaBannerUI();
             if (typeof updateHarveyVisibility === 'function') updateHarveyVisibility();
@@ -5491,6 +5526,71 @@
           chainTrialCard.classList.add('hover:border-gold/50');
         }
       }
+      if (typeof renderFreeWeekPromoUI === 'function') renderFreeWeekPromoUI();
+    }
+
+    function renderFreeWeekPromoUI() {
+      const banner = document.getElementById('freeWeekPromoBanner');
+      if (!banner) return;
+      const slotsEl = document.getElementById('freeWeekSlotsLeft');
+      if (slotsEl) slotsEl.textContent = String(Math.max(0, Number(userFreeWeekSlotsLeft || 0)));
+      const isCurrentlyGuest = !currentChatId || String(currentChatId).startsWith('client_') || String(currentChatId) === 'guest';
+      const canShow = Boolean(
+        userFreeWeekEligible
+        && Number(userFreeWeekSlotsLeft || 0) > 0
+        && Number(userTrialUsed || 0) === 0
+        && Number(userSlotsCount || 0) === 0
+        && !isOwner
+        && !isCurrentlyGuest
+      );
+      if (canShow) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+    }
+
+    async function activateFreeWeek() {
+      const btn = document.getElementById('btnActivateFreeWeek');
+      const btnTxt = document.getElementById('btnActivateFreeWeekText');
+      if (!currentChatId || String(currentChatId).startsWith('client_')) {
+        showToast('Требуется вход', 'Создайте новый аккаунт, чтобы активировать бесплатную неделю.', 'warning');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (btnTxt) btnTxt.textContent = 'Активация...';
+      try {
+        const res = await apiFetch(`${API_BASE}/api/activate_free_week`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId: currentChatId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          if (data.free_week_slots_left !== undefined) {
+            userFreeWeekSlotsLeft = Number(data.free_week_slots_left || 0);
+          }
+          userFreeWeekEligible = false;
+          renderFreeWeekPromoUI();
+          showToast('Не удалось активировать', data.error || 'Акция недоступна для этого аккаунта.', 'error');
+          if (btn) btn.disabled = false;
+          if (btnTxt) btnTxt.textContent = 'Активировать 7 дней бесплатно (0 ₽)';
+          return;
+        }
+        userFreeWeekEligible = false;
+        userFreeWeekSlotsLeft = Number(data.free_week_slots_left || 0);
+        userTrialUsed = 1;
+        userSlotsCount = Number(data.slots_count || 1);
+        localStorage.setItem('majorka_trial_used', '1');
+        localStorage.setItem('majorka_slots_count', String(userSlotsCount));
+        renderFreeWeekPromoUI();
+        renderTrialStatusUI();
+        if (typeof updateQuotaBannerUI === 'function') updateQuotaBannerUI();
+        try { if (typeof loadMyBots === 'function') loadMyBots(); } catch (e) {}
+        showToast('Бесплатная неделя активирована!', '7 дней доступа открыты (0 ₽, без карты). Подключите свой магазин Авито.', 'success', 6000);
+        if (typeof switchTab === 'function') switchTab('shops');
+      } catch (err) {
+        showToast('Ошибка сети', 'Не удалось связаться с сервером. Попробуйте ещё раз.', 'error');
+        if (btn) btn.disabled = false;
+        if (btnTxt) btnTxt.textContent = 'Активировать 7 дней бесплатно (0 ₽)';
+      }
     }
 
     // STATS, SUBSCRIPTION & BALANCE SYNC
@@ -5652,6 +5752,9 @@
           }
           userSlotsCount = (data.user.slots_count !== undefined && data.user.slots_count !== null) ? Number(data.user.slots_count) : 0;
           localStorage.setItem('majorka_slots_count', userSlotsCount);
+          userFreeWeekEligible = Boolean(data.user.free_week_eligible);
+          userFreeWeekSlotsLeft = Number(data.user.free_week_slots_left || 0);
+          if (typeof renderFreeWeekPromoUI === 'function') renderFreeWeekPromoUI();
           
           const balEl = document.getElementById('userBalanceText');
           if (balEl) renderUserBalance(userBalanceVal);
