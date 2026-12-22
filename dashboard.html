@@ -163,6 +163,10 @@
       box-shadow: none !important;
       position: relative;
     }
+    .nav-tab-btn {
+      border: 1px solid transparent;
+      outline: none;
+    }
     .nav-tab-active::after {
       content: '';
       position: absolute;
@@ -629,7 +633,7 @@
           </div>
           <div class="min-w-0 w-full lg:w-auto lg:order-1">
             <div class="font-outfit font-bold text-xs sm:text-sm text-white leading-tight" id="overviewSubTitle">Управляющий продажами</div>
-            <div class="text-[11px] sm:text-xs text-white/50 truncate mt-0.5" id="overviewSubDetails">Ожидает подключения магазина</div>
+            <div class="text-[11px] sm:text-xs text-white/50 leading-snug mt-0.5" id="overviewSubDetails">Ожидает подключения</div>
           </div>
         </div>
 
@@ -643,7 +647,7 @@
             <span class="hidden lg:inline material-symbols-outlined text-gold text-2xl shrink-0" aria-hidden="true">timer</span>
             <div class="min-w-0">
               <div class="font-outfit font-bold text-xs sm:text-sm text-white leading-tight">Скорость ответа</div>
-              <div class="text-[11px] sm:text-xs text-white/50 truncate mt-0.5">Мгновенно Авито</div>
+              <div class="text-[11px] sm:text-xs text-white/50 leading-snug mt-0.5">Мгновенно Авито</div>
             </div>
           </div>
         </div>
@@ -658,7 +662,7 @@
             <span class="hidden lg:inline material-symbols-outlined text-zinc-300 text-2xl shrink-0" aria-hidden="true">inventory_2</span>
             <div class="min-w-0">
               <div class="font-outfit font-bold text-xs sm:text-sm text-white leading-tight">В каталоге</div>
-              <div class="text-[11px] sm:text-xs text-white/50 truncate mt-0.5">Синхронизировано</div>
+              <div class="text-[11px] sm:text-xs text-white/50 leading-snug mt-0.5">Синхронизировано</div>
             </div>
           </div>
         </div>
@@ -3102,12 +3106,11 @@
     </div>
 
     <!-- FLOATING TRIGGER BUTTON -->
-    <button onclick="toggleSupportWidget()" class="group relative flex items-center gap-2 p-2.5 sm:px-4 sm:py-3 rounded-full bg-[#141418] hover:bg-[#1a1a20] border border-white/10 transition-all duration-300 cursor-pointer" aria-label="Служба заботы 24/7">
+    <button onclick="toggleSupportWidget()" class="group relative flex items-center justify-center w-11 h-11 rounded-full bg-[#141418]/95 hover:bg-[#1a1a20] border border-white/15 transition-all duration-300 cursor-pointer" title="Служба заботы 24/7" aria-label="Служба заботы 24/7">
       <div class="relative flex items-center justify-center">
         <span class="material-symbols-outlined text-gold text-xl group-hover:scale-110 transition-transform" aria-hidden="true">support_agent</span>
         <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-status-green border border-black "></span>
       </div>
-      <span class="hidden sm:inline text-xs font-bold text-white group-hover:text-gold transition-colors">Служба заботы 24/7</span>
     </button>
   </div>
 
@@ -7354,13 +7357,16 @@
       if (selectedPane) selectedPane.classList.remove('hidden');
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-        btn.classList.remove('nav-tab-active');
+        btn.classList.remove('nav-tab-active', 'text-white');
         btn.classList.add('text-white/60');
+        btn.removeAttribute('aria-current');
+        if (document.activeElement === btn) btn.blur();
       });
       const activeTopBtn = document.getElementById('tab-btn-' + tabId);
       if (activeTopBtn) {
-        activeTopBtn.classList.add('nav-tab-active');
+        activeTopBtn.classList.add('nav-tab-active', 'text-white');
         activeTopBtn.classList.remove('text-white/60');
+        activeTopBtn.setAttribute('aria-current', 'page');
       }
 
       const headerSettingsBtn = document.getElementById('headerSettingsBtn');
@@ -9256,6 +9262,8 @@
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         document.body.style.overflow = 'hidden';
+      } else {
+        window.open('./employee-guide.html', '_blank', 'noopener,noreferrer');
       }
       hapticClick('light');
     }
