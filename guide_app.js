@@ -399,13 +399,19 @@
    * Интерактивный калькулятор сгоревших вечерних контактов (CPA) на info.html.
    */
   const initCpaCalculator = () => {
-    const chatsInput = document.getElementById('cpa-daily-chats');
-    const priceInput = document.getElementById('cpa-contact-price');
-    const chatsOut = document.getElementById('cpa-daily-chats-val');
-    const priceOut = document.getElementById('cpa-contact-price-val');
-    const lossOut = document.getElementById('cpa-monthly-loss');
+    const dailyInput = document.getElementById('calc-daily-chats');
+    const checkInput = document.getElementById('calc-avg-check');
+    const delayedInput = document.getElementById('calc-delayed-chats');
+    const dailyOut = document.getElementById('calc-daily-chats-val');
+    const checkOut = document.getElementById('calc-avg-check-val');
+    const delayedOut = document.getElementById('calc-delayed-chats-val');
+    const savedHoursOut = document.getElementById('calc-saved-hours');
+    const savedDaysOut = document.getElementById('calc-saved-days');
+    const savedOrdersOut = document.getElementById('calc-saved-orders');
+    const paybackOrdersOut = document.getElementById('calc-payback-orders');
+    const paybackDaysOut = document.getElementById('calc-payback-days');
 
-    if (!chatsInput || !priceInput || !lossOut) {
+    if (!dailyInput || !checkInput || !delayedInput || !savedHoursOut) {
       return;
     }
 
@@ -414,23 +420,90 @@
         .toString()
         .replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
 
-    const updateCalc = () => {
-      const daily = Math.max(1, Number(chatsInput.value) || 20);
-      const cpa = Math.max(10, Number(priceInput.value) || 120);
-      const monthlyBurn = daily * cpa * 30 * 0.33;
-
-      if (chatsOut) {
-        chatsOut.textContent = daily + ' чатов';
-      }
-      if (priceOut) {
-        priceOut.textContent = formatRub(cpa);
-      }
-      lossOut.textContent = formatRub(monthlyBurn);
+    const pluralRu = (n, one, few, many) => {
+      const abs = Math.abs(Math.round(n));
+      const mod100 = abs % 100;
+      if (mod100 >= 11 && mod100 <= 19) return many;
+      const mod10 = abs % 10;
+      if (mod10 === 1) return one;
+      if (mod10 >= 2 && mod10 <= 4) return few;
+      return many;
     };
 
-    chatsInput.addEventListener('input', updateCalc);
-    priceInput.addEventListener('input', updateCalc);
-    updateCalc();
+    let interactedSent = false;
+    const notifyCalcInteract = () => {
+      if (interactedSent) return;
+      interactedSent = true;
+      try {
+        window.fetch('https://immensurable-paleaceous-marcella.ngrok-free.dev/api/track_visit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({
+            page: window.location.pathname || '/info.html',
+            event: 'calc_interact',
+            target: '#calculator',
+            referrer: (document.referrer || '').slice(0, 240),
+            utm: (window.location.search || '').slice(0, 180),
+          }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_err) {}
+    };
+
+    const updateCalc = (fromUser) => {
+      const daily = Math.max(5, Math.min(150, Number(dailyInput.value) || 25));
+      const avgCheck = Math.max(1000, Math.min(50000, Number(checkInput.value) || 4500));
+      const delayedMax = Math.min(50, daily);
+      delayedInput.max = String(delayedMax);
+
+      let delayed = Math.max(1, Number(delayedInput.value) || 6);
+      if (delayed > delayedMax) {
+        delayed = delayedMax;
+        delayedInput.value = String(delayed);
+      }
+
+      const savedHours = Math.max(1, Math.round((daily * 0.75 * 3 * 30) / 60));
+      const workDaysNum = savedHours / 8;
+      const workDaysStr = workDaysNum.toFixed(1).replace('.', ',');
+      const delayedMonth = delayed * 30;
+      const ordersLow = Math.max(1, Math.round(delayedMonth * 0.08));
+      const ordersHigh = Math.max(ordersLow + 1, Math.round(delayedMonth * 0.14));
+      const ordersMid = (ordersLow + ordersHigh) / 2;
+      const paybackOrders = Math.max(1, Math.ceil(6490 / avgCheck));
+      const paybackDays = Math.max(1, Math.min(30, Math.round((paybackOrders / Math.max(1, ordersMid)) * 30)));
+
+      if (dailyOut) {
+        dailyOut.textContent = daily + ' ' + pluralRu(daily, 'чат', 'чата', 'чатов');
+      }
+      if (checkOut) {
+        checkOut.textContent = formatRub(avgCheck);
+      }
+      if (delayedOut) {
+        delayedOut.textContent = delayed + ' ' + pluralRu(delayed, 'чат', 'чата', 'чатов');
+      }
+      savedHoursOut.textContent = '~' + savedHours + ' ч/мес';
+      if (savedDaysOut) {
+        savedDaysOut.textContent = '≈ ' + workDaysStr + ' ' + pluralRu(Math.floor(workDaysNum), 'рабочий день', 'рабочих дня', 'рабочих дней') + ' без телефона';
+      }
+      if (savedOrdersOut) {
+        savedOrdersOut.textContent = ordersLow + '–' + ordersHigh;
+      }
+      if (paybackOrdersOut) {
+        paybackOrdersOut.textContent = 'с ' + paybackOrders + ' ' + pluralRu(paybackOrders, 'заказа', 'заказов', 'заказов');
+      }
+      if (paybackDaysOut) {
+        paybackDaysOut.textContent = 'ориентир ' + paybackDays + ' ' + pluralRu(paybackDays, 'день', 'дня', 'дней');
+      }
+
+      if (fromUser) {
+        notifyCalcInteract();
+      }
+    };
+
+    dailyInput.addEventListener('input', () => updateCalc(true));
+    checkInput.addEventListener('input', () => updateCalc(true));
+    delayedInput.addEventListener('input', () => updateCalc(true));
+    updateCalc(false);
   };
 
   /**
@@ -464,7 +537,8 @@
         href.includes('t.me/avito_deployer_bot') ||
         href.includes('t.me/chc332') ||
         href.includes('index.html') ||
-        href === '#pricing'
+        href === '#pricing' ||
+        href === '#calculator'
       ) {
         link.addEventListener('click', () => {
           sendBeacon('cta_click', href.slice(0, 140));
