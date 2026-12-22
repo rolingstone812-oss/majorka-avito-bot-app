@@ -450,6 +450,24 @@
               <input type="password" id="passwordConfirmInput" autocomplete="new-password" class="rolly-input min-h-[44px] w-full px-3.5 py-2.5 text-xs" placeholder="Повторите пароль">
             </div>
 
+            <!-- NATIVE ANTI-BOT CAPTCHA (Register only) -->
+            <div id="registerCaptchaBox" class="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
+                  <span class="material-symbols-outlined text-sm text-brand-gold" aria-hidden="true">shield</span>
+                  <span>Проверка безопасности</span>
+                </div>
+                <button type="button" onclick="loadAuthCaptcha()" class="text-[11px] text-white/60 hover:text-brand-gold flex items-center gap-1 cursor-pointer" title="Обновить пример">
+                  <span class="material-symbols-outlined text-sm" aria-hidden="true">refresh</span>
+                  <span>Обновить</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="captchaQuestionText" class="px-3 py-2 rounded-lg bg-[#1A1A20] border border-brand-gold/30 text-brand-gold font-bold text-sm tabular-nums whitespace-nowrap">... =</span>
+                <input type="text" id="captchaAnswerInput" inputmode="numeric" maxlength="4" autocomplete="off" class="rolly-input min-h-[40px] flex-1 px-3 py-2 text-xs tabular-nums" placeholder="Введите ответ">
+              </div>
+            </div>
+
             <!-- STATUS ALERT -->
             <div id="authStatus" class="auth-status text-xs text-center min-h-[1.25rem]"></div>
 
@@ -1216,6 +1234,26 @@
 
     let authMode = 'register';
     let googleClientId = '';
+    let currentCaptchaToken = '';
+
+    async function loadAuthCaptcha() {
+      const qEl = document.getElementById('captchaQuestionText');
+      const aEl = document.getElementById('captchaAnswerInput');
+      if (qEl) qEl.textContent = '... =';
+      if (aEl) aEl.value = '';
+      try {
+        const res = await apiFetch(`${API_BASE}/api/auth/captcha`);
+        const data = await res.json().catch(() => ({}));
+        if (data && data.success && data.captcha_token) {
+          currentCaptchaToken = String(data.captcha_token);
+          if (qEl) qEl.textContent = `${data.question} =`;
+        } else if (qEl) {
+          qEl.textContent = 'Повторите';
+        }
+      } catch (e) {
+        if (qEl) qEl.textContent = 'Ошибка';
+      }
+    }
 
     function setAuthMode(mode) {
       authMode = mode === 'register' ? 'register' : 'login';
@@ -1237,9 +1275,12 @@
         : 'Введите ваш Email и пароль для входа в кабинет';
       
       const regConsents = document.getElementById('regConsentBlock');
+      const regCaptcha = document.getElementById('registerCaptchaBox');
       if (nameField) nameField.classList.toggle('hidden', !isRegister);
       if (passConf) passConf.classList.toggle('hidden', !isRegister);
       if (regConsents) regConsents.classList.toggle('hidden', !isRegister);
+      if (regCaptcha) regCaptcha.classList.toggle('hidden', !isRegister);
+      if (isRegister && !currentCaptchaToken) loadAuthCaptcha();
       if (loginTab) loginTab.classList.toggle('active', !isRegister);
       if (regTab) regTab.classList.toggle('active', isRegister);
       if (btnAction) btnAction.textContent = isRegister ? 'Создать Личный Кабинет' : 'Войти в кабинет';
@@ -1558,7 +1599,15 @@
         const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/email_login';
         const body = { email, password };
         if (authMode === 'register') {
+          const capAns = (document.getElementById('captchaAnswerInput')?.value || '').trim();
+          if (!currentCaptchaToken || !capAns) {
+            authStatus('Введите ответ в проверке безопасности.', 'error');
+            if (!currentCaptchaToken) loadAuthCaptcha();
+            return;
+          }
           body.first_name = document.getElementById('nameInput').value.trim();
+          body.captcha_token = currentCaptchaToken;
+          body.captcha_answer = capAns;
           const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
           if (savedRef) body.referrer_chat_id = savedRef;
         }
@@ -1591,6 +1640,9 @@
         const msg = err?.name === 'AbortError'
           ? 'Сервер не ответил вовремя. Попробуйте ещё раз.'
           : (err?.message || 'Ошибка соединения с сервером авторизации.');
+        if (authMode === 'register' && /капч|безопасност/i.test(msg)) {
+          loadAuthCaptcha();
+        }
         authStatus(msg, 'error');
       } finally {
         if (button) { button.disabled = false; button.classList.remove('opacity-60', 'cursor-wait'); }
