@@ -7481,15 +7481,67 @@
     }
 
     function validateYooMoneySubmit(ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
       const labelVal = String(document.getElementById('modalPaymentLabelInput')?.value || currentChatId || '').trim();
+      const amt = Number(document.getElementById('modalPaymentSumInput')?.value) || 6490;
       if (isGuestOrUnregistered() || !labelVal || labelVal.toLowerCase().startsWith('client_') || labelVal.toLowerCase() === 'guest') {
-        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
-        const amt = Number(document.getElementById('modalPaymentSumInput')?.value) || 6490;
         closePaymentModal();
         openGuestAuthGateModal(amt);
         return false;
       }
-      return true;
+
+      const form = document.getElementById('yoomoneyQuickpayForm');
+      const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+      const btnTextEl = document.getElementById('modalPaymentBtnText');
+      const origText = btnTextEl ? btnTextEl.innerText : '';
+      if (submitBtn) submitBtn.disabled = true;
+      if (btnTextEl) btnTextEl.innerText = 'Создаём ссылку оплаты...';
+
+      const succUrl = String(document.getElementById('modalPaymentSuccessUrl')?.value || '').trim();
+      apiFetch(`${API_BASE}/api/yoomoney_create_link`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chatId: currentChatId,
+          amount: amt,
+          success_url: succUrl,
+          new_slot: labelVal.endsWith('_slot'),
+        }),
+      })
+        .then(r => r.json().catch(() => ({})))
+        .then(data => {
+          if (data && data.success && data.payment_url) {
+            if (window.Telegram?.WebApp?.openLink) {
+              window.Telegram.WebApp.openLink(data.payment_url);
+            } else {
+              const win = window.open(data.payment_url, '_blank', 'noopener,noreferrer');
+              if (!win) window.location.href = data.payment_url;
+            }
+          } else if (form) {
+            if (window.Telegram?.WebApp?.initData) {
+              form.removeAttribute('target');
+            }
+            form.submit();
+          } else {
+            showToast('Ошибка оплаты', (data && data.error) || 'Попробуйте перевод по СБП во вкладке рядом.', 'error');
+          }
+        })
+        .catch(() => {
+          if (form) {
+            if (window.Telegram?.WebApp?.initData) {
+              form.removeAttribute('target');
+            }
+            form.submit();
+          } else {
+            showToast('Ошибка связи', 'Не удалось открыть оплату картой. Попробуйте вкладку СБП.', 'error');
+          }
+        })
+        .finally(() => {
+          if (submitBtn) submitBtn.disabled = false;
+          if (btnTextEl && origText) btnTextEl.innerText = origText;
+        });
+
+      return false;
     }
 
     function openPaymentModal(amount, title) {
