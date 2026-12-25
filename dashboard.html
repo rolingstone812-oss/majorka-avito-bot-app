@@ -627,7 +627,7 @@
         <!-- METRIC 1: BOT STATUS -->
         <div class="glass-box p-3.5 sm:p-5 flex flex-col items-start justify-between gap-2.5 lg:flex-row lg:items-center rounded-2xl border-white/10 bg-[#161619]">
           <div class="flex items-center justify-between w-full lg:w-auto lg:order-2 gap-2">
-            <span class="material-symbols-outlined text-gold text-xl lg:hidden shrink-0" aria-hidden="true">smart_toy</span>
+            <span class="material-symbols-outlined text-gold text-xl lg:hidden shrink-0" aria-hidden="true">support_agent</span>
             <span id="overviewSubDot" class="hidden"></span>
             <span id="overviewSubPill" class="text-[10px] sm:text-xs font-semibold px-2.5 py-1 bg-white/10 text-white/50 rounded-full border border-white/10 shrink-0 whitespace-nowrap">В ожидании</span>
           </div>
@@ -4251,7 +4251,7 @@
 
     if (tgUser?.id) {
       currentChatId = String(tgUser.id);
-    } else if (paramChatId) {
+    } else if (paramChatId && paramToken) {
       currentChatId = paramChatId;
     } else if (savedChatId && !savedChatId.startsWith('client_') && savedToken) {
       currentChatId = savedChatId;
@@ -5853,10 +5853,12 @@
         showToast('Пробный доступ сгорел', 'Пробный доступ на 7 дней сгорает после первой покупки. Выберите тариф на 1 месяц или дополнительный магазин.', 'warning');
         return;
       }
-      const isExternal = window.location.protocol === 'https:' || (!isLocalHost);
-
-      // On external hosted site or if balance is less than required amount -> Open payment window directly
-      if (isExternal || userBalanceVal < amount) {
+      // Allow paying directly from internal balance even on HTTPS majorka.online!
+      if (isGuestOrUnregistered()) {
+        openGuestAuthGateModal(amount);
+        return;
+      }
+      if (userBalanceVal < amount) {
         openPaymentModal(amount);
         return;
       }
@@ -6039,7 +6041,7 @@
         const safeNiche = escapeHtml(bot.niche || 'Магазин на Авито');
         const safeCity = escapeHtml(bot.city_address || bot.city || 'Россия');
         const safeHours = escapeHtml(bot.working_hours || 'Круглосуточно 24/7');
-        const safePhone = escapeHtml(bot.phone || 'Через Авито PRO / Сотрудники');
+        const safePhone = escapeHtml(bot.phone || 'Телефон не указан');
         const safeStep = String(bot.step || 'draft');
         const REAUTH_STEPS_ARR = ['reauth_needed', 'reauth_awaiting_sms', 'reauth_step_phone', 'reauth_step_password', 'auth_awaiting_sms', 'auth_awaiting_password', 'auth_phone_pending'];
         const isPaidBot = Number(bot.is_paid || 0) === 1 || isOwner;
