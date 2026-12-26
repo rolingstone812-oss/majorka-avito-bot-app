@@ -922,14 +922,14 @@
             ОПТИМАЛЬНЫЙ ВЫБОР
           </div>
           <div class="space-y-3">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-gold px-2.5 py-0.5 bg-brand-gold/10 rounded-full border border-brand-gold/30">Максимум</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-gold px-2.5 py-0.5 bg-brand-gold/10 rounded-full border border-brand-gold/30">Безлимит</span>
             <div>
-              <h4 class="font-outfit font-bold text-lg text-white">Полный Месяц</h4>
+              <h4 class="font-outfit font-bold text-lg text-white">Старт 2 990 ₽ / Безлимит 6 490 ₽</h4>
               <div class="flex items-baseline gap-2 mt-2">
-                <span class="font-outfit font-extrabold text-3xl text-brand-gold">6 490 ₽</span>
+                <span class="font-outfit font-extrabold text-3xl text-brand-gold">от 2 990 ₽</span>
                 <span class="text-xs text-white/40">/мес</span>
               </div>
-              <p class="text-[11px] text-white/40 mt-0.5">30 дней непрерывных продаж</p>
+              <p class="text-[11px] text-white/40 mt-0.5">Старт (до 60 чатов) или Полный Безлимит + Режим Суфлёра</p>
             </div>
             <ul class="space-y-2 text-xs text-white/80 pt-2">
               <li class="flex items-center gap-2">
@@ -1722,7 +1722,7 @@
       else if (emailInp) emailInp.focus();
       const tariffName = tariffType === 'trial_7days'
         ? 'Пробный период на 7 дней (990 ₽)'
-        : (tariffType === 'quarter' ? 'Квартал на 3 Месяца (15 900 ₽)' : 'Полный Месяц (6 490 ₽)');
+        : (tariffType === 'quarter' ? 'Квартал на 3 Месяца (15 900 ₽)' : 'Старт (2 990 ₽) / Безлимит (6 490 ₽)');
       authStatus(`Выбран тариф: ${tariffName}. Заполните данные для создания кабинета.`, 'success');
     }
 
