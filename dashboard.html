@@ -3336,8 +3336,12 @@
               <span id="presetLabel-990">Пробный период (7 дней)</span>
               <span class="font-outfit font-extrabold text-sm whitespace-nowrap tabular-nums">990 ₽</span>
             </button>
+            <button type="button" onclick="setPresetAmount(2990)" id="presetBtn-2990" class="min-h-[44px] w-full px-3.5 py-2.5 bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/40 rounded-xl text-xs font-bold text-white hover:text-gold flex items-center justify-between transition-all cursor-pointer">
+              <span>Старт (1 мес, до 60 чатов)</span>
+              <span class="font-outfit font-extrabold text-sm whitespace-nowrap tabular-nums">2 990 ₽</span>
+            </button>
             <button type="button" onclick="setPresetAmount(6490)" id="presetBtn-6490" class="min-h-[44px] w-full px-3.5 py-2.5 bg-gold/15 border border-gold/50 rounded-xl text-xs font-bold text-gold flex items-center justify-between transition-all cursor-pointer">
-              <span>Полный Доступ (1 месяц)</span>
+              <span>Безлимит (1 месяц)</span>
               <span class="font-outfit font-extrabold text-sm whitespace-nowrap tabular-nums">6 490 ₽</span>
             </button>
             <button type="button" onclick="setPresetAmount(15900)" id="presetBtn-15900" class="min-h-[44px] w-full px-3.5 py-2.5 bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/40 rounded-xl text-xs font-bold text-white hover:text-gold flex items-center justify-between transition-all cursor-pointer">
@@ -5954,6 +5958,8 @@
             switchTab('analytics');
           } else if (action === 'toggle') {
             toggleStoreActiveState(bot.id);
+          } else if (action === 'copilot') {
+            toggleStoreCopilotMode(bot.id);
           } else if (action === 'settings') {
             openShopSettingsModal(botTitle, bot.niche || '', bot.city_address || bot.city || '', bot.working_hours || '');
           } else if (action === 'delete') {
@@ -6013,6 +6019,25 @@
       } catch (e) {}
     }
 
+    async function toggleStoreCopilotMode(sessionId) {
+      const targetBot = (userBotsList || []).find(b => String(b.id) === String(sessionId));
+      const nextCop = targetBot ? (Number(targetBot.copilot_mode || 0) === 1 ? 0 : 1) : 1;
+      if (targetBot) targetBot.copilot_mode = nextCop;
+      renderShopsList(userBotsList);
+      showToast(
+        nextCop === 1 ? 'Режим Суфлёра включён' : 'Полный Автомат 24/7 включён',
+        nextCop === 1 ? 'Днём ответы приходят в Telegram на одобрение в 1 тап, ночью менеджер отвечает сам.' : 'Личный менеджер отвечает покупателям сам за ~15 сек круглосуточно.',
+        'success'
+      );
+      try {
+        await apiFetch(`${API_BASE}/api/toggle_copilot`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId: currentChatId, bot_id: sessionId, copilot_mode: nextCop })
+        });
+      } catch (e) {}
+    }
+
     function renderShopsList(bots) {
       const containerTab = document.getElementById('shopsListContainer');
       const containerOverview = document.getElementById('overviewShopsContainer');
@@ -6050,6 +6075,7 @@
         const isNeedsSetup = (safeStep === 'paid_needs_setup' || safeStep === 'draft');
         const isBotActive = (isPaidBot && (safeStep === 'active' || safeStep === 'start'));
         const botPaused = (bot.is_paused !== undefined && bot.is_paused !== null) ? Boolean(Number(bot.is_paused)) : Boolean(storePausedState);
+        const botCopilot = Boolean(Number(bot.copilot_mode || 0) === 1);
 
         let dateStr = isBotActive ? 'Активен' : 'Настройка';
         if (bot.paid_until) {
@@ -6164,6 +6190,10 @@
               </div>
 
               <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" data-action="copilot" data-session-id="${safeId}" class="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold ${botCopilot ? 'text-sky-300 border-sky-500/35' : 'text-white/70 border-white/10'} flex items-center gap-1.5 cursor-pointer" title="Днём одобрение в 1 тап в Telegram, ночью авто-ответ">
+                  <span class="material-symbols-outlined text-sm" aria-hidden="true">${botCopilot ? 'shield' : 'bolt'}</span>
+                  <span>${botCopilot ? 'Суфлёр ВКЛ' : 'Автомат 24/7'}</span>
+                </button>
                 <button type="button" data-action="toggle" data-session-id="${safeId}" class="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold ${botPaused ? 'text-emerald-400 border-emerald-500/30' : 'text-amber-300 border-amber-500/20'} flex items-center gap-1.5 cursor-pointer">
                   <span class="material-symbols-outlined text-sm" aria-hidden="true">${botPaused ? 'play_arrow' : 'pause'}</span>
                   <span>${botPaused ? 'Возобновить 24/7' : 'Пауза'}</span>
@@ -7447,7 +7477,8 @@
     function getPaymentModalTitleForAmount(numVal) {
       const n = Number(numVal) || 0;
       if (n === 990 && userTrialUsed !== 1) return 'Пробный доступ (7 дней)';
-      if (n === 6490) return 'Полный Доступ (1 месяц)';
+      if (n === 2990) return 'Старт (1 мес, до 60 чатов)';
+      if (n === 6490) return 'Безлимит (1 месяц)';
       if (n === 15900) return 'Квартал (3 месяца)';
       return 'Пополнение баланса';
     }
@@ -7607,7 +7638,7 @@
 
       const activePresetCls = 'w-full px-3.5 py-2.5 bg-gold/15 border border-gold/50 rounded-xl text-xs font-bold text-gold flex items-center justify-between transition-all cursor-pointer';
       const inactivePresetCls = 'w-full px-3.5 py-2.5 bg-white/5 hover:bg-gold/10 border border-white/10 hover:border-gold/40 rounded-xl text-xs font-bold text-white hover:text-gold flex items-center justify-between transition-all cursor-pointer';
-      [990, 6490, 15900].forEach(p => {
+      [990, 2990, 6490, 15900].forEach(p => {
         const pBtn = document.getElementById(`presetBtn-${p}`);
         if (!pBtn) return;
         if (p === 990 && userTrialUsed === 1) return;
@@ -7641,7 +7672,8 @@
 
       const curDisc = Math.max(0, Math.min(50, Number((window.currentUserData && window.currentUserData.discount) || 0)));
       const discountedMonth = Math.round(6490 * (1 - curDisc / 100));
-      const isTariffSum = (numVal === 6490 || numVal === discountedMonth || numVal === 15900 || (numVal === 990 && userTrialUsed !== 1));
+      const discountedStartMonth = Math.round(2990 * (1 - curDisc / 100));
+      const isTariffSum = (numVal === 6490 || numVal === discountedMonth || numVal === 2990 || numVal === discountedStartMonth || numVal === 15900 || (numVal === 990 && userTrialUsed !== 1));
       const balBtnText = document.getElementById('btnPayFromBalanceText');
       const balBtn = document.getElementById('btnPayFromBalance');
       const warnBox = document.getElementById('payBalanceInsufficientWarning');
@@ -7736,7 +7768,7 @@
       const btn = document.getElementById('btnPayFromBalance');
       if (btn) btn.disabled = true;
 
-      const tariffName = amount === 990 ? 'trial_7days' : (amount === 6490 ? 'month' : (amount === 15900 ? 'quarter' : 'custom'));
+      const tariffName = amount === 990 ? 'trial_7days' : (amount === 2990 ? 'start_month' : (amount === 6490 ? 'month' : (amount === 15900 ? 'quarter' : 'custom')));
 
       // 1. Sync payment strictly with backend API before mutating local balance/state
       let backendSlotsCount = null;
@@ -7822,7 +7854,8 @@
       const btnIcon = document.getElementById('succModalBtnMainIcon');
 
       let tTitle = 'Пробный доступ (7 дней)';
-      if (amount === 6490) tTitle = 'Полный Доступ (1 месяц)';
+      if (amount === 2990) tTitle = 'Старт (1 мес, до 60 чатов)';
+      else if (amount === 6490) tTitle = 'Безлимит (1 месяц)';
       else if (amount === 15900) tTitle = 'Квартал (3 месяца)';
       else if (tariffName === 'trial_7days') tTitle = 'Пробный доступ (7 дней)';
 
