@@ -149,9 +149,9 @@
           <h1 id="hero-heading">Свободные вечера и выходные без телефона в руках — пока личный менеджер ведёт чаты Авито 24/7</h1>
           <p class="hero-lead">Пока вы отдыхаете с семьёй, спите, за рулём или занимаетесь развитием магазина, личный менеджер продаж MAJORKA отвечает покупателям за 15 секунд по вашим ценам, наличию и условиям доставки.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./index.html">Открыть 7 дней за 990 ₽</a>
-            <a class="btn btn-secondary" href="#calculator">Посчитать выгоду</a>
-            <a class="btn btn-secondary" href="https://t.me/avito_deployer_bot" target="_blank" rel="noopener noreferrer">Telegram @avito_deployer_bot</a>
+            <a class="btn btn-primary" href="https://t.me/avito_deployer_bot?start=demo" target="_blank" rel="noopener noreferrer">3 дня бесплатно (0 ₽)</a>
+            <a class="btn btn-secondary" href="#twin-demo">Тест на моём товаре (10 сек)</a>
+            <a class="btn btn-secondary" href="./index.html">Личный кабинет</a>
           </div>
         </div>
 
@@ -178,8 +178,55 @@
               <div class="sla-spec"><strong>Подключение по номеру и СМС</strong> в выделенный слот (или через «Сотрудники» для Авито PRO)</div>
             </div>
             <div class="sla-row sla-row-highlight">
-              <div class="sla-metric">7 дней · 990 ₽</div>
-              <div class="sla-spec"><strong>Пробный доступ без привязки карты</strong> — 100% гарантия возврата средств в течение 24 часов</div>
+              <div class="sla-metric">3 дня · 0 ₽</div>
+              <div class="sla-spec"><strong>Бесплатный пилот без карты</strong> с Режимом Суфлёра (одобрение ответов в 1 тап). Далее 7 дней — 990 ₽, Старт — 2 990 ₽/мес или Безлимит — 6 490 ₽/мес</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="twin-demo" class="section section-surface" aria-labelledby="twin-demo-heading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="twin-demo-heading">Проверьте менеджера на вашем объявлении за 10 секунд</h2>
+          <p>Без регистрации, без оплаты и без СМС-кода от Авито. Вставьте ссылку на объявление (или название товара и цену) и задайте любой хитрый вопрос покупателя.</p>
+        </div>
+
+        <div class="cpa-calc-card">
+          <div class="cpa-calc-grid">
+            <div class="cpa-calc-controls">
+              <div class="cpa-field">
+                <div class="cpa-field-row">
+                  <label for="twin-item-input">Ссылка на объявление Авито или название товара</label>
+                </div>
+                <input id="twin-item-input" type="text" placeholder="Например: PS5 Slim Digital 70 990 ₽ или https://www.avito.ru/..." class="faq-search-input">
+              </div>
+              <div class="cpa-field">
+                <div class="cpa-field-row">
+                  <label for="twin-question-input">Вопрос покупателя</label>
+                </div>
+                <input id="twin-question-input" type="text" placeholder="Например: За 65 отдадите сегодня с Авито Доставкой?" class="faq-search-input">
+                <div class="faq-filters" style="margin-top: 10px;">
+                  <button type="button" class="faq-filter-btn twin-chip" data-q="Торг уместен? Заберу сегодня, если уступите.">Торг сегодня?</button>
+                  <button type="button" class="faq-filter-btn twin-chip" data-q="Отправите сегодня Авито Доставкой в Казань?">Авито Доставка?</button>
+                  <button type="button" class="faq-filter-btn twin-chip" data-q="В наличии? Какая гарантия и состояние?">Наличие и гарантия?</button>
+                </div>
+              </div>
+              <button type="button" id="twin-run-btn" class="btn btn-primary">Получить живой ответ за 10 сек</button>
+            </div>
+
+            <div class="cpa-calc-result">
+              <div class="cpa-metric-label" id="twin-status-label">Зеркальный Двойник готов к проверке</div>
+              <div id="twin-item-badge" class="cpa-metric-sub" style="margin-bottom: 10px;">Товар появится здесь после запроса</div>
+              <div id="twin-reply-box" class="bento-compare-box is-strong" style="min-height: 92px; margin-bottom: 14px;">
+                Напишите название товара и вопрос слева — посмотрите, как личный менеджер закроет клиента вместо заглушки «скоро ответим».
+              </div>
+              <p class="calc-disclaimer">Чтобы проверить так же на полном каталоге и включить 3 дня бесплатно в безопасном Режиме Суфлёра (одобрение каждого ответа в 1 тап в Telegram) — нажмите кнопку ниже.</p>
+              <div class="cpa-calc-actions">
+                <a class="btn btn-primary" href="https://t.me/avito_deployer_bot?start=demo" target="_blank" rel="noopener noreferrer">Включить 3 дня бесплатно в Telegram</a>
+                <a class="btn btn-secondary" href="./index.html">Личный кабинет</a>
+              </div>
             </div>
           </div>
         </div>
@@ -465,10 +512,28 @@
             <a class="btn btn-secondary" href="./index.html">Начать пробный период</a>
           </article>
 
+          <article class="price-card">
+            <div class="price-card-top">
+              <div class="price-head-row">
+                <h3>Старт</h3>
+                <span class="price-badge price-badge-neutral">до 60 чатов</span>
+              </div>
+              <div class="price-amount">2 990 ₽</div>
+              <p class="price-period">В месяц — для частных мастеров и небольших магазинов</p>
+              <ul class="price-list">
+                <li>Ответ ~15 секунд 24/7 и Режим Суфлёра в Telegram</li>
+                <li>До 60 клиентских диалогов в месяц</li>
+                <li>Загрузка каталога без дорогого API Авито</li>
+                <li>Мгновенная передача горячих заявок в Telegram</li>
+              </ul>
+            </div>
+            <a class="btn btn-secondary" href="./index.html">Выбрать тариф Старт</a>
+          </article>
+
           <article class="price-card is-featured">
             <div class="price-card-top">
               <div class="price-head-row">
-                <h3>Полный доступ</h3>
+                <h3>Безлимит 24/7</h3>
                 <span class="price-badge">1 месяц</span>
               </div>
               <div class="price-amount">6 490 ₽</div>
