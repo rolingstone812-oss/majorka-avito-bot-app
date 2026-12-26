@@ -600,6 +600,67 @@
     } catch (_err) {}
   };
 
+  /**
+   * Публичный интерактивный «Зеркальный Двойник» (10-сек тест на любом товаре без регистрации и СМС).
+   */
+  const initTwinDemo = () => {
+    const itemInput = document.getElementById('twin-item-input');
+    const qInput = document.getElementById('twin-question-input');
+    const runBtn = document.getElementById('twin-run-btn');
+    const replyBox = document.getElementById('twin-reply-box');
+    const statusLbl = document.getElementById('twin-status-label');
+    const itemBadge = document.getElementById('twin-item-badge');
+    if (!itemInput || !qInput || !runBtn || !replyBox) {
+      return;
+    }
+
+    document.querySelectorAll('.twin-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        qInput.value = chip.getAttribute('data-q') || chip.textContent || '';
+        qInput.focus();
+      });
+    });
+
+    runBtn.addEventListener('click', async () => {
+      const listingVal = (itemInput.value || '').trim();
+      const qVal = (qInput.value || '').trim() || 'Здравствуйте! В наличии? Торг уместен?';
+      if (!listingVal) {
+        if (statusLbl) statusLbl.textContent = 'Укажите название товара или ссылку Авито';
+        itemInput.focus();
+        return;
+      }
+      runBtn.disabled = true;
+      const origText = runBtn.textContent;
+      runBtn.textContent = 'Менеджер пишет ответ...';
+      if (statusLbl) statusLbl.textContent = 'Загружаем товар и подбираем ответ...';
+
+      try {
+        const res = await window.fetch('https://immensurable-paleaceous-marcella.ngrok-free.dev/api/public_twin_demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+          body: JSON.stringify({ listing_url_or_title: listingVal, question: qVal }),
+        });
+        const data = await res.json();
+        if (data && data.success && data.reply) {
+          replyBox.textContent = data.reply;
+          if (statusLbl) statusLbl.textContent = 'Живой ответ за ' + (data.latency_sec || '1.2') + ' сек';
+          if (itemBadge) {
+            itemBadge.textContent = data.item_title + (data.item_price ? ' · ' + data.item_price : '');
+          }
+        } else {
+          replyBox.textContent = (data && data.error) || 'Не удалось получить ответ, попробуйте ещё раз.';
+          if (statusLbl) statusLbl.textContent = 'Попробуйте повторить';
+        }
+      } catch (_err) {
+        replyBox.textContent = 'Проверьте соединение или протестируйте напрямую в @avito_deployer_bot.';
+        if (statusLbl) statusLbl.textContent = 'Временная задержка связи';
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = origText;
+      }
+    });
+  };
+
   const init = () => {
     initReferralTracking();
     initFaqExplorer();
@@ -607,6 +668,7 @@
     initGuideChecklist();
     initCopyButtons();
     initCpaCalculator();
+    initTwinDemo();
     initVisitTracking();
   };
 
