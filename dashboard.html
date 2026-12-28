@@ -4183,8 +4183,23 @@
       return fallback;
     }
 
+    function safeStorageGet(key, fallback = '') {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch (e) {}
+    }
+    function safeStorageRemove(key) {
+      try { localStorage.removeItem(key); } catch (e) {}
+    }
+
     const apiFetch = async (url, options = {}) => {
-      const token = localStorage.getItem('session_token');
+      const token = safeStorageGet('session_token', '') || getCookie('session_token') || '';
       const headers = new Headers(options.headers || {});
       if (token) headers.set('Authorization', `Bearer ${token}`);
       headers.set('ngrok-skip-browser-warning', 'true');
@@ -4250,8 +4265,8 @@
     // 3. Clean URL param (chatId, also verified via /api/auth/me unless client_ guest)
     // 4. Clean guest session client_XXXXXX
     const cookieChatId = getCookie('userChatId') || getCookie('majorka_chatId');
-    const savedChatId = localStorage.getItem('userChatId') || localStorage.getItem('majorka_chatId') || cookieChatId;
-    const savedToken = paramToken || localStorage.getItem('session_token') || getCookie('session_token');
+    const savedChatId = safeStorageGet('userChatId') || safeStorageGet('majorka_chatId') || cookieChatId;
+    const savedToken = paramToken || safeStorageGet('session_token') || getCookie('session_token');
 
     if (tgUser?.id) {
       currentChatId = String(tgUser.id);
@@ -4260,15 +4275,15 @@
     } else if (savedChatId && !savedChatId.startsWith('client_') && savedToken) {
       currentChatId = savedChatId;
     } else {
-      let savedGuest = localStorage.getItem('majorka_guest_id') || getCookie('majorka_guest_id');
+      let savedGuest = safeStorageGet('majorka_guest_id') || getCookie('majorka_guest_id');
       if (!savedGuest || !savedGuest.startsWith('client_')) {
         savedGuest = 'client_' + Math.floor(100000 + Math.random() * 900000);
-        localStorage.setItem('majorka_guest_id', savedGuest);
+        safeStorageSet('majorka_guest_id', savedGuest);
       }
       currentChatId = savedGuest;
     }
     if (savedToken) {
-      try { localStorage.setItem('session_token', savedToken); } catch (e) {}
+      safeStorageSet('session_token', savedToken);
     }
 
     // Strip raw token from address bar immediately while preserving chatId & tab
@@ -4280,17 +4295,17 @@
     }
 
     // Isolate browser state across different accounts
-    const lastChatId = localStorage.getItem('majorka_last_chatId');
+    const lastChatId = safeStorageGet('majorka_last_chatId');
     if (lastChatId && lastChatId !== currentChatId) {
-      localStorage.removeItem('majorka_catalog_products');
-      localStorage.removeItem('majorka_bots');
-      localStorage.removeItem('majorka_store_knowledge');
-      localStorage.removeItem('majorka_slots_count');
-      localStorage.removeItem('majorka_trial_used');
-      localStorage.removeItem('majorka_balance');
-      localStorage.removeItem('majorka_is_owner');
+      safeStorageRemove('majorka_catalog_products');
+      safeStorageRemove('majorka_bots');
+      safeStorageRemove('majorka_store_knowledge');
+      safeStorageRemove('majorka_slots_count');
+      safeStorageRemove('majorka_trial_used');
+      safeStorageRemove('majorka_balance');
+      safeStorageRemove('majorka_is_owner');
     }
-    localStorage.setItem('majorka_last_chatId', currentChatId);
+    safeStorageSet('majorka_last_chatId', currentChatId);
 
     if (isForcedGuest && window.history?.replaceState) {
       window.history.replaceState({}, '', window.location.pathname);
@@ -4302,9 +4317,9 @@
       : (tgUser?.first_name || (currentChatId.startsWith('client_') ? 'Гость' : 'Клиент ID ' + currentChatId));
 
     // PERSIST SESSION IN BOTH localStorage AND COOKIES (1 YEAR)
-    localStorage.setItem('userChatId', currentChatId);
-    localStorage.setItem('majorka_chatId', currentChatId);
-    localStorage.setItem('majorka_entered', 'true');
+    safeStorageSet('userChatId', currentChatId);
+    safeStorageSet('majorka_chatId', currentChatId);
+    safeStorageSet('majorka_entered', 'true');
     const maxAge = 365 * 24 * 3600;
     const initSec = cookieSecurityAttr();
     document.cookie = `userChatId=${encodeURIComponent(currentChatId)}; max-age=${maxAge}; path=/; SameSite=Lax${initSec}`;
@@ -4430,23 +4445,24 @@
         const pollPayment = async () => {
           polls += 1;
           try {
-            const cid = (window.currentUserData && window.currentUserData.chatId) || localStorage.getItem('majorka_chat_id') || '';
-            if (!cid || String(cid).startsWith('client_')) return;
-            const prevBal = userBalanceVal;
-            const res = await apiFetch(`${API_BASE}/api/stats?chatId=${encodeURIComponent(cid)}`);
-            if (res.ok) {
-              const sdata = await res.json();
-              const newBal = Number(sdata?.user?.balance ?? sdata?.balance ?? prevBal);
-              if (Number.isFinite(newBal) && newBal !== prevBal) {
-                userBalanceVal = newBal;
-                localStorage.setItem('majorka_balance', userBalanceVal);
-                if (typeof renderUserBalance === 'function') renderUserBalance(userBalanceVal);
-                showToast('Баланс обновлён', `Поступление подтверждено. Текущий баланс: ${userBalanceVal.toLocaleString('ru-RU')} ₽`, 'success');
-                return;
+            const cid = (window.currentUserData && window.currentUserData.chatId) || safeStorageGet('majorka_chatId') || safeStorageGet('userChatId') || getCookie('majorka_chatId') || '';
+            if (cid && !String(cid).startsWith('client_')) {
+              const prevBal = userBalanceVal;
+              const res = await apiFetch(`${API_BASE}/api/stats?chatId=${encodeURIComponent(cid)}`);
+              if (res.ok) {
+                const sdata = await res.json();
+                const newBal = Number(sdata?.user?.balance ?? sdata?.balance ?? prevBal);
+                if (Number.isFinite(newBal) && newBal !== prevBal) {
+                  userBalanceVal = newBal;
+                  safeStorageSet('majorka_balance', userBalanceVal);
+                  if (typeof renderUserBalance === 'function') renderUserBalance(userBalanceVal);
+                  showToast('Баланс обновлён', `Поступление подтверждено. Текущий баланс: ${userBalanceVal.toLocaleString('ru-RU')} ₽`, 'success');
+                  return;
+                }
               }
             }
           } catch (err) {}
-          if (polls < 3) setTimeout(pollPayment, 4000);
+          if (polls < 5) setTimeout(pollPayment, 4000);
         };
         pollPayment();
       }, 600);
@@ -4481,7 +4497,7 @@
           } catch (e) {}
         }
 
-        const hasToken = !!(localStorage.getItem('session_token') || getCookie('session_token'));
+        const hasToken = !!(safeStorageGet('session_token') || getCookie('session_token'));
         const needsServerCheck = hasToken || !isForcedGuest || !String(currentChatId || '').startsWith('client_');
         if (!needsServerCheck) return;
 
@@ -4491,24 +4507,24 @@
           if (meRes.ok && meData.success && meData.user && meData.user.chatId) {
             const verifiedId = String(meData.user.chatId);
             if (meData.session_token) {
-              try { localStorage.setItem('session_token', meData.session_token); } catch (e) {}
+              safeStorageSet('session_token', meData.session_token);
             }
             if (currentChatId !== verifiedId) {
-              localStorage.removeItem('majorka_catalog_products');
-              localStorage.removeItem('majorka_bots');
-              localStorage.removeItem('majorka_store_knowledge');
-              localStorage.removeItem('majorka_slots_count');
-              localStorage.removeItem('majorka_trial_used');
-              localStorage.removeItem('majorka_balance');
+              safeStorageRemove('majorka_catalog_products');
+              safeStorageRemove('majorka_bots');
+              safeStorageRemove('majorka_store_knowledge');
+              safeStorageRemove('majorka_slots_count');
+              safeStorageRemove('majorka_trial_used');
+              safeStorageRemove('majorka_balance');
             }
             currentChatId = verifiedId;
             window.currentChatId = verifiedId;
             window.currentUserData = meData.user;
             isOwner = (meData.user.level === 'Владелец');
             window.isOwner = isOwner;
-            localStorage.setItem('userChatId', verifiedId);
-            localStorage.setItem('majorka_chatId', verifiedId);
-            localStorage.setItem('majorka_last_chatId', verifiedId);
+            safeStorageSet('userChatId', verifiedId);
+            safeStorageSet('majorka_chatId', verifiedId);
+            safeStorageSet('majorka_last_chatId', verifiedId);
             document.cookie = `userChatId=${encodeURIComponent(verifiedId)}; max-age=${maxAge}; path=/; SameSite=Lax${sec}`;
             document.cookie = `majorka_chatId=${encodeURIComponent(verifiedId)}; max-age=${maxAge}; path=/; SameSite=Lax${sec}`;
 
@@ -4522,10 +4538,10 @@
             userTrialUsed = (Number(meData.user.trial_used || 0) === 1 || Number(meData.user.total_purchases || 0) > 0 || isOwner) ? 1 : 0;
             userFreeWeekEligible = Boolean(meData.user.free_week_eligible);
             userFreeWeekSlotsLeft = Number(meData.user.free_week_slots_left || 0);
-            localStorage.setItem('majorka_balance', userBalanceVal);
-            localStorage.setItem('majorka_slots_count', userSlotsCount);
-            if (userTrialUsed === 1) localStorage.setItem('majorka_trial_used', '1');
-            else localStorage.removeItem('majorka_trial_used');
+            safeStorageSet('majorka_balance', userBalanceVal);
+            safeStorageSet('majorka_slots_count', userSlotsCount);
+            if (userTrialUsed === 1) safeStorageSet('majorka_trial_used', '1');
+            else safeStorageRemove('majorka_trial_used');
 
             if (typeof renderUserBalance === 'function') renderUserBalance(userBalanceVal);
             if (typeof renderTrialStatusUI === 'function') renderTrialStatusUI();
@@ -5612,7 +5628,8 @@
         renderFreeWeekPromoUI();
         renderTrialStatusUI();
         if (typeof updateQuotaBannerUI === 'function') updateQuotaBannerUI();
-        try { if (typeof loadMyBots === 'function') loadMyBots(); } catch (e) {}
+        try { if (typeof loadMyBots === 'function') await loadMyBots(); } catch (e) {}
+        try { if (typeof initChainLocksState === 'function') initChainLocksState(); } catch (e) {}
         showToast('Бесплатная неделя активирована!', '7 дней доступа открыты (0 ₽, без карты). Подключите свой магазин Авито.', 'success', 6000);
         if (typeof switchTab === 'function') switchTab('shops');
       } catch (err) {
@@ -6372,6 +6389,14 @@
       }
       const banner = document.getElementById('sessionDropAlertBanner');
       if (banner) banner.classList.remove('hidden');
+      const sPhone = document.getElementById('bannerReauthStepPhone');
+      const sSms = document.getElementById('bannerReauthStepSms');
+      const sOk = document.getElementById('bannerReauthStepSuccess');
+      const errBox = document.getElementById('bannerReauthError');
+      if (sPhone) sPhone.classList.remove('hidden');
+      if (sSms) sSms.classList.add('hidden');
+      if (sOk) sOk.classList.add('hidden');
+      if (errBox) errBox.classList.add('hidden');
       switchTab('overview');
       setTimeout(() => {
         banner?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -6524,11 +6549,16 @@
     async function resendBannerReauthSms() {
       showToast('Запрос СМС', 'Запрашиваем повторный проверочный код...', 'info');
       try {
-        await apiFetch(`${API_BASE}/api/reauth_resend_sms`, {
+        const res = await apiFetch(`${API_BASE}/api/reauth_resend_sms`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chatId: currentChatId, bot_id: activeReauthBotId })
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast('Не удалось запросить код', data.error || 'Подождите 15–30 секунд и попробуйте снова.', 'warning');
+          return;
+        }
         showToast('Код запрошен', 'Ожидайте новое СМС-сообщение от Авито', 'success');
       } catch (e) {
         showToast('Ошибка', 'Не удалось запросить код повторно', 'warning');
@@ -8472,15 +8502,15 @@
             if (pState === 'sms_required') {
               return { outcome: 'sms_required', data: stData, message: pMsg };
             }
-            if (['wrong_credentials', 'password_required', 'auth_unconfirmed', 'rate_limited', 'captcha_required', 'error'].includes(pState)) {
+            if (['wrong_credentials', 'password_required', 'auth_unconfirmed', 'rate_limited', 'captcha_required', 'multi_profile_picker', 'app_update_required', 'error'].includes(pState)) {
               return { outcome: 'error', state: pState, error: pMsg || 'Не удалось выполнить вход в Авито. Проверьте номер и пароль.' };
             }
           } else if (phase === 'sms') {
-            if (['sms_failed', 'rate_limited', 'captcha_required', 'error'].includes(pState)) {
+            if (['sms_failed', 'rate_limited', 'captcha_required', 'multi_profile_picker', 'app_update_required', 'error'].includes(pState)) {
               return { outcome: 'error', state: pState, error: pMsg || 'Неверный или устаревший проверочный код.' };
             }
           } else if (phase === 'invite') {
-            if (['invite_expired', 'login_required_for_employee', 'captcha_required', 'error'].includes(pState)) {
+            if (['invite_expired', 'login_required_for_employee', 'captcha_required', 'multi_profile_picker', 'app_update_required', 'error'].includes(pState)) {
               return { outcome: 'error', state: pState, error: pMsg || 'Не удалось принять ссылку приглашения.' };
             }
             if (pState === 'invite_opened_manual_check') {
@@ -8493,7 +8523,11 @@
       }
 
       if (phase === 'phone') {
-        return { outcome: 'sms_required', timeoutFallback: true };
+        return {
+          outcome: 'error',
+          state: 'timeout',
+          error: 'Авито отвечает дольше обычного и не подтвердил отправку кода. Подождите 15 секунд и нажмите «Войти» снова или напишите в @chc332.'
+        };
       }
       return {
         outcome: 'error',
@@ -8756,9 +8790,9 @@
         if (lock2) lock2.classList.add('hidden');
         if (lockCatalog) lockCatalog.classList.add('hidden');
         
-        // Unlock Step 3 if server/local knowledge exists OR user already has an initialized store
-        const hasKb = Boolean(window.serverKnowledgeLoaded || localStorage.getItem('majorka_store_knowledge'));
-        const hasActiveFlowBot = Boolean(userBotsList && userBotsList.some(b => ['start', 'active', 'invite_pending', 'reauth_needed', 'reauth_awaiting_sms', 'reauth_step_phone', 'reauth_step_password', 'auth_awaiting_sms', 'auth_awaiting_password', 'auth_phone_pending'].includes(b.step)));
+        // Unlock Step 3 if server/local knowledge exists OR user has a paid/active store ready for login
+        const hasKb = Boolean(window.serverKnowledgeLoaded || safeStorageGet('majorka_store_knowledge'));
+        const hasActiveFlowBot = Boolean(hasPaidBot || (userBotsList && userBotsList.some(b => ['paid_needs_setup', 'start', 'active', 'invite_pending', 'reauth_needed', 'reauth_awaiting_sms', 'reauth_step_phone', 'reauth_step_password', 'auth_awaiting_sms', 'auth_awaiting_password', 'auth_phone_pending'].includes(b.step))));
         if (hasKb || hasActiveFlowBot) {
           isChainStep2Saved = true;
           if (lock3) lock3.classList.add('hidden');
@@ -8815,7 +8849,7 @@
       }
 
       try {
-        const tariffCode = (amount === 990 ? 'trial_7days' : (amount === 15900 ? 'quarter' : 'month'));
+        const tariffCode = (amount === 990 ? 'trial_7days' : (amount === 2990 ? 'start_month' : (amount === 15900 ? 'quarter' : 'month')));
 
         const res = await apiFetch(`${API_BASE}/api/pay_tariff`, {
           method: 'POST',
