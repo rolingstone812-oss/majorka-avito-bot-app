@@ -1084,6 +1084,19 @@ section[id] {
   }
 }
 
+.twin-filters {
+  margin-top: 10px;
+}
+
+.twin-item-badge {
+  margin-bottom: 10px;
+}
+
+.twin-reply-box {
+  min-height: 92px;
+  margin-bottom: 14px;
+}
+
 /* 6. Полоса партнёрской программы для авитологов (#partners: 30% -> 20% -> 15% -> 10%, 4 месяца) */
 .partner-panel {
   background-color: var(--surface);
