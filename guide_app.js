@@ -584,10 +584,16 @@
       document.querySelectorAll('a[href]').forEach((link) => {
         const rawHref = (link.getAttribute('href') || '').trim();
         if (!rawHref) return;
-        if (rawHref.startsWith('https://t.me/avito_deployer_bot') && !rawHref.includes('start=')) {
-          const sep = rawHref.includes('?') ? '&' : '?';
-          link.setAttribute('href', rawHref + sep + 'start=ref_' + encodeURIComponent(savedRef));
-          return;
+        if (rawHref.startsWith('https://t.me/avito_deployer_bot')) {
+          if (!rawHref.includes('start=')) {
+            const sep = rawHref.includes('?') ? '&' : '?';
+            link.setAttribute('href', rawHref + sep + 'start=ref_' + encodeURIComponent(savedRef));
+            return;
+          }
+          if (/([?&])start=demo(&|$)/i.test(rawHref)) {
+            link.setAttribute('href', rawHref.replace(/([?&])start=demo(?=&|$)/i, '$1start=ref_' + encodeURIComponent(savedRef)));
+            return;
+          }
         }
         if (/^(?:\.\/)?index\.html(?:\?.*)?(?:#.*)?$|^https:\/\/majorka\.online\/(?:index\.html)?(?:\?.*)?(?:#.*)?$/i.test(rawHref) && !rawHref.includes('ref=')) {
           const hashIdx = rawHref.indexOf('#');
