@@ -1394,6 +1394,9 @@
         authStatus('Google не передал подтверждение входа.', 'error');
         return;
       }
+      if (typeof currentAuthMode !== 'undefined' && currentAuthMode === 'register' && typeof ensureConsentsChecked === 'function' && !ensureConsentsChecked()) {
+        return;
+      }
       authStatus('Подтверждаем аккаунт Google…', 'info');
       try {
         const savedRef = (localStorage.getItem('majorka_ref') || '').trim();
@@ -1413,6 +1416,9 @@
       const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
       const initData = window.Telegram?.WebApp?.initData || '';
       if (user?.id && initData) {
+        if (typeof currentAuthMode !== 'undefined' && currentAuthMode === 'register' && typeof ensureConsentsChecked === 'function' && !ensureConsentsChecked()) {
+          return;
+        }
         const button = document.querySelector('button[onclick="submitTelegramAuth()"]');
         if (button) { button.disabled = true; button.classList.add('opacity-60', 'cursor-wait'); }
         authStatus('Подтверждаем профиль Telegram…', 'info');
@@ -1773,7 +1779,7 @@
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing && (document.activeElement?.id === 'passwordInput' || document.activeElement?.id === 'passwordConfirmInput')) submitEmailAuth();
+      if (event.key === 'Enter' && !event.isComposing && ['passwordInput', 'passwordConfirmInput', 'captchaAnswerInput'].includes(document.activeElement?.id)) submitEmailAuth();
     });
   </script>
 
