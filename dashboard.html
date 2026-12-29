@@ -5978,7 +5978,7 @@
           } else if (action === 'copilot') {
             toggleStoreCopilotMode(bot.id);
           } else if (action === 'settings') {
-            openShopSettingsModal(botTitle, bot.niche || '', bot.city_address || bot.city || '', bot.working_hours || '');
+            openShopSettingsModal(botTitle, bot.niche || '', bot.city_address || bot.city || '', bot.working_hours || '', bot.id || null);
           } else if (action === 'delete') {
             openDeleteShopModal(bot.id, botTitle, dateStr, bot.paid_until || '');
           }
@@ -6827,7 +6827,8 @@
     }
 
     // SHOP SETTINGS MODAL HANDLERS
-    function openShopSettingsModal(name, niche, city, hours) {
+    function openShopSettingsModal(name, niche, city, hours, botId = null) {
+      window.editingShopBotId = botId || null;
       document.getElementById('settModalTitle').innerText = 'Настройки: ' + name;
       document.getElementById('settOriginalName').value = name;
       document.getElementById('settShopName').value = name;
@@ -6863,6 +6864,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             chatId: currentChatId,
+            bot_id: window.editingShopBotId || undefined,
+            original_name: origName,
             session_name: newName,
             niche: niche,
             city_address: city,
@@ -6902,7 +6905,7 @@
 
     function deleteCurrentShopFromModal() {
       const origName = document.getElementById('settOriginalName').value;
-      confirmDeleteShop(origName);
+      confirmDeleteShop(origName, window.editingShopBotId || null);
     }
 
     async function requestTelegramQr(sessionName) {
