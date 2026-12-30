@@ -4554,6 +4554,7 @@
             if (gBanner) gBanner.classList.add('hidden');
             const gBtn = document.getElementById('headerGuestSignupBtn');
             if (gBtn) gBtn.classList.add('hidden');
+            if (typeof syncMobileMoreAuthUI === 'function') syncMobileMoreAuthUI();
           } else if (meRes.status === 401 || meRes.status === 403) {
             localStorage.removeItem('session_token');
             document.cookie = `session_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax${sec}`;
@@ -4686,6 +4687,12 @@
         const aNight = document.getElementById('analyticsNightPct');
 
         if (aMsgs) aMsgs.innerText = Number(data.total_messages).toLocaleString('ru-RU');
+        const ovM = document.getElementById('ovStatTotalMsgs');
+        if (ovM) ovM.innerText = Number(data.total_messages).toLocaleString('ru-RU');
+        const aProcSub = document.getElementById('analyticsProcessedSub');
+        if (aProcSub) aProcSub.innerText = data.is_guest ? 'Ожидает запуска менеджера' : (Number(data.total_messages) > 0 ? 'За последние 7 дней' : 'Ожидание обращений');
+        const ovSpd = document.getElementById('ovStatAvgSpeed');
+        if (ovSpd) ovSpd.innerText = (data.is_guest || Number(data.total_messages) === 0) ? '—' : (data.avg_response_time || '—');
         if (aConv) aConv.innerText = data.conversion_rate;
         if (aDeals) aDeals.innerText = data.is_guest ? '0 подтвержденных сделок' : `${data.total_deals} подтвержденных сделок`;
         if (aSpeed) aSpeed.innerText = data.avg_response_time;
@@ -5822,25 +5829,11 @@
 
         renderReferralCounters(data);
 
-        // Update Analytics Counters & Overview Operational Widget
-        if (data.total_messages !== undefined) {
-          const am = document.getElementById('analyticsTotalMessages');
-          const ovM = document.getElementById('ovStatTotalMsgs');
-          const formatted = Number(data.total_messages).toLocaleString('ru-RU');
-          if (am) am.innerText = formatted;
-          if (ovM) ovM.innerText = formatted;
-        }
-        if (data.total_leads !== undefined) {
-          const al = document.getElementById('analyticsTotalLeads');
-          const ovL = document.getElementById('ovStatTotalLeads');
-          const formatted = Number(data.total_leads).toLocaleString('ru-RU');
-          if (al) al.innerText = formatted;
-          if (ovL) ovL.innerText = formatted;
-        }
         if (data.total_bots !== undefined) {
           const ab = document.getElementById('analyticsTotalBots');
           if (ab) ab.innerText = Number(data.total_bots).toLocaleString('ru-RU');
         }
+        // Note: #analyticsTotalMessages and #analyticsTotalLeads (night leads) are owned exclusively by loadAnalyticsData()
       } catch (err) {
         console.log('Stats sync fallback:', err);
         isOwner = false;
@@ -5869,6 +5862,9 @@
     }
 
     // DIRECT TARIFF PURCHASE FROM BALANCE & SHOP CREATION
+    let pendingNewSlotPurchase = false;
+    let selectedTariffCode = '';
+
     async function selectTariffAndStart(tariffType, amount) {
       if ((tariffType === 'trial_7days' || Number(amount) === 990) && userTrialUsed === 1) {
         showToast('Пробный доступ сгорел', 'Пробный доступ на 7 дней сгорает после первой покупки. Выберите тариф на 1 месяц или дополнительный магазин.', 'warning');
@@ -5876,9 +5872,10 @@
       }
       // Allow paying directly from internal balance even on HTTPS majorka.online!
       if (isGuestOrUnregistered()) {
-        openGuestAuthGateModal(amount);
+        openGuestAuthGateModal(amount, tariffType);
         return;
       }
+      selectedTariffCode = String(tariffType || '');
       if (userBalanceVal < amount) {
         openPaymentModal(amount);
         return;
@@ -5891,7 +5888,8 @@
           body: JSON.stringify({
             chatId: currentChatId,
             amount: amount,
-            tariff: tariffType
+            tariff: tariffType,
+            new_slot: pendingNewSlotPurchase
           })
         });
         const data = await res.json();
@@ -5900,6 +5898,7 @@
           showToast('Внимание', data.error || 'Не удалось активировать тариф', 'warning');
           return;
         }
+        pendingNewSlotPurchase = false;
 
         if (data.new_balance !== undefined) {
           userBalanceVal = Number(data.new_balance);
@@ -5992,11 +5991,31 @@
       const targetBot = sessionId
         ? (userBotsList || []).find(b => String(b.id) === String(sessionId))
         : (userBotsList || [])[0];
-      const nextPaused = targetBot ? !Boolean(Number(targetBot.is_paused)) : !storePausedState;
-      if (targetBot) {
-        targetBot.is_paused = nextPaused ? 1 : 0;
+      const prevPaused = targetBot ? Boolean(Number(targetBot.is_paused)) : storePausedState;
+      const nextPaused = !prevPaused;
+
+      try {
+        const payload = { chatId: currentChatId, is_paused: nextPaused ? 1 : 0 };
+        if (targetBot?.id !== undefined) payload.bot_id = targetBot.id;
+        else if (sessionId) payload.bot_id = sessionId;
+        const res = await apiFetch(`${API_BASE}/api/toggle_pause`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast('Ошибка', data.error || 'Не удалось изменить статус магазина', 'error');
+          return;
+        }
+      } catch (e) {
+        showToast('Ошибка связи', 'Не удалось изменить статус магазина', 'error');
+        return;
       }
-      storePausedState = nextPaused;
+
+      if (targetBot) targetBot.is_paused = nextPaused ? 1 : 0;
+      const primaryBot = (userBotsList || [])[0];
+      storePausedState = primaryBot ? Boolean(Number(primaryBot.is_paused)) : nextPaused;
 
       const btnText = document.getElementById('quickStatusBtnText');
       const btn = document.getElementById('quickToggleStatusBtn');
@@ -6010,7 +6029,6 @@
         }
         if (heroBadge) heroBadge.innerText = 'Менеджер на паузе';
         if (heroDot) heroDot.className = 'hidden';
-        showToast('Режим изменен', 'Менеджер продаж временно на паузе', 'info');
       } else {
         if (btnText) btnText.innerText = 'В сети 24/7';
         if (btn) {
@@ -6018,27 +6036,30 @@
         }
         if (heroBadge) heroBadge.innerText = 'Менеджер продаж в сети 24/7';
         if (heroDot) heroDot.className = 'hidden';
-        showToast('Режим изменен', 'Менеджер продаж активен и отвечает 24/7', 'success');
       }
-
-      // Re-render store cards with updated state
+      showToast('Режим изменен', nextPaused ? 'Менеджер продаж временно на паузе' : 'Менеджер продаж активен и отвечает 24/7', nextPaused ? 'info' : 'success');
       renderShopsList(userBotsList);
-
-      try {
-        const payload = { chatId: currentChatId, is_paused: nextPaused ? 1 : 0 };
-        if (targetBot?.id !== undefined) payload.bot_id = targetBot.id;
-        else if (sessionId) payload.bot_id = sessionId;
-        await apiFetch(`${API_BASE}/api/toggle_pause`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {}
     }
 
     async function toggleStoreCopilotMode(sessionId) {
       const targetBot = (userBotsList || []).find(b => String(b.id) === String(sessionId));
-      const nextCop = targetBot ? (Number(targetBot.copilot_mode || 0) === 1 ? 0 : 1) : 1;
+      const prevCop = targetBot ? Number(targetBot.copilot_mode || 0) : 0;
+      const nextCop = prevCop === 1 ? 0 : 1;
+      try {
+        const res = await apiFetch(`${API_BASE}/api/toggle_copilot`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId: currentChatId, bot_id: sessionId, copilot_mode: nextCop })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast('Ошибка', data.error || 'Не удалось переключить режим', 'error');
+          return;
+        }
+      } catch (e) {
+        showToast('Ошибка связи', 'Не удалось переключить режим', 'error');
+        return;
+      }
       if (targetBot) targetBot.copilot_mode = nextCop;
       renderShopsList(userBotsList);
       showToast(
@@ -6046,13 +6067,6 @@
         nextCop === 1 ? 'Днём ответы приходят в Telegram на одобрение в 1 тап, ночью менеджер отвечает сам.' : 'Личный менеджер отвечает покупателям сам за ~15 сек круглосуточно.',
         'success'
       );
-      try {
-        await apiFetch(`${API_BASE}/api/toggle_copilot`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chatId: currentChatId, bot_id: sessionId, copilot_mode: nextCop })
-        });
-      } catch (e) {}
     }
 
     function renderShopsList(bots) {
@@ -6087,14 +6101,18 @@
         const safeStep = String(bot.step || 'draft');
         const REAUTH_STEPS_ARR = ['reauth_needed', 'reauth_awaiting_sms', 'reauth_step_phone', 'reauth_step_password', 'auth_awaiting_sms', 'auth_awaiting_password', 'auth_phone_pending'];
         const isPaidBot = Number(bot.is_paid || 0) === 1 || isOwner;
+        const isExpiredBot = !isOwner && (
+          String(bot.status || '').toUpperCase().includes('ПРОДЛЕНИЕ')
+          || Boolean(bot.paid_until && !isNaN(new Date(bot.paid_until).getTime()) && new Date(bot.paid_until).getTime() < Date.now())
+        );
         const isReauth = REAUTH_STEPS_ARR.includes(safeStep);
         const isInvitePending = (safeStep === 'invite_pending');
         const isNeedsSetup = (safeStep === 'paid_needs_setup' || safeStep === 'draft');
-        const isBotActive = (isPaidBot && (safeStep === 'active' || safeStep === 'start'));
+        const isBotActive = (isPaidBot && !isExpiredBot && (safeStep === 'active' || safeStep === 'start'));
         const botPaused = (bot.is_paused !== undefined && bot.is_paused !== null) ? Boolean(Number(bot.is_paused)) : Boolean(storePausedState);
         const botCopilot = Boolean(Number(bot.copilot_mode || 0) === 1);
 
-        let dateStr = isBotActive ? 'Активен' : 'Настройка';
+        let dateStr = isBotActive ? 'Активен' : (isExpiredBot ? 'Подписка истекла' : 'Настройка');
         if (bot.paid_until) {
           const parsedDate = new Date(bot.paid_until);
           if (!isNaN(parsedDate.getTime())) dateStr = `до ${parsedDate.toLocaleDateString('ru-RU')}`;
@@ -6103,7 +6121,11 @@
         let statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-zinc-300 border border-white/15 flex items-center gap-1.5">
           <span class="material-symbols-outlined text-xs" aria-hidden="true">schedule</span> Ожидает оплаты
         </span>`;
-        if (isReauth) {
+        if (isExpiredBot) {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/20 text-red-300 border border-red-500/40 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-xs" aria-hidden="true">error</span> Требуется продление
+          </span>`;
+        } else if (isReauth) {
           statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5">
             <span class="material-symbols-outlined text-xs" aria-hidden="true">warning</span> Требуется подтверждение сессии
           </span>`;
@@ -6609,10 +6631,12 @@
 
     function addNewShopAction() {
       if (userSlotsCount > 0 && userBotsList.length >= userSlotsCount && userBotsList.some(b => b.is_paid == 1)) {
-        showToast('Лимит магазинов исчерпан', `У вас активно ${userBotsList.length} из ${userSlotsCount} магазинов. Для запуска еще одного магазина подключите дополнительный магазин в разделе «Тарифы».`, 'warning');
+        pendingNewSlotPurchase = true;
+        showToast('Покупка дополнительного магазина', `У вас активно ${userBotsList.length} из ${userSlotsCount} магазинов. Выберите тариф ниже для добавления нового магазина.`, 'warning');
         switchTab('tariffs');
         return;
       }
+      pendingNewSlotPurchase = false;
       openShopSetupWizard();
     }
 
@@ -6743,12 +6767,17 @@
       localStorage.setItem('majorka_store_knowledge', JSON.stringify(kbData));
 
       try {
-        apiFetch(`${API_BASE}/api/store_knowledge`, {
+        const res = await apiFetch(`${API_BASE}/api/store_knowledge`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(kbData)
         });
-      } catch(e){}
+        if (!res.ok && res.status !== 401 && res.status !== 402 && res.status !== 403) {
+          showToast('Внимание', 'Правила сохранены локально, но не синхронизированы с сервером', 'warning');
+        }
+      } catch(e){
+        showToast('Внимание', 'Нет связи с сервером — правила сохранены локально', 'warning');
+      }
 
       const sName = document.getElementById('wizSumShopName');
       const sNiche = document.getElementById('wizSumNiche');
@@ -6761,7 +6790,7 @@
     }
 
     async function finishShopSetupAndActivate() {
-      const btn = document.getElementById('btnFinishWiz');
+      const btn = document.getElementById('btnStartWizAuth') || document.getElementById('btnFinishWiz');
       const origBtnText = btn ? btn.innerHTML : '';
       if (btn) {
         btn.disabled = true;
@@ -6832,7 +6861,17 @@
       document.getElementById('settModalTitle').innerText = 'Настройки: ' + name;
       document.getElementById('settOriginalName').value = name;
       document.getElementById('settShopName').value = name;
-      document.getElementById('settNiche').value = niche || 'Автотовары и Запчасти';
+      const nicheSel = document.getElementById('settNiche');
+      const targetNiche = String(niche || '').trim() || 'Автотовары и Запчасти';
+      if (nicheSel) {
+        if (!Array.from(nicheSel.options).some(o => o.value === targetNiche)) {
+          const opt = document.createElement('option');
+          opt.value = targetNiche;
+          opt.textContent = targetNiche;
+          nicheSel.appendChild(opt);
+        }
+        nicheSel.value = targetNiche;
+      }
       document.getElementById('settCity').value = city || 'Москва';
       document.getElementById('settHours').value = hours || '24/7 (Круглосуточно)';
 
@@ -7119,31 +7158,58 @@
       if (overviewContainer) {
         overviewContainer.innerHTML = `<div class="max-h-60 overflow-y-auto space-y-2 pr-1">${itemsHtml}</div>`;
       }
-      if (analyticsTable) {
-        analyticsTable.innerHTML = `<div class="max-h-72 overflow-y-auto space-y-2 pr-1">${itemsHtml}</div>`;
-      }
+      // #analyticsCatalogTable is reserved exclusively for Demand Matrix rendered by loadAnalyticsData()
     }
 
     async function deleteOneClickProduct(idx) {
       const p = currentCatalogProducts[idx];
-      const pId = p ? p.id : null;
+      if (!p) return;
+      const pId = p.id || null;
+      const pTitle = p.title || '';
+      if (pId || pTitle) {
+        try {
+          const res = await apiFetch(`${API_BASE}/api/delete_product`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pId, title: pTitle, chatId: currentChatId })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            showToast('Ошибка удаления', data.error || 'Не удалось удалить товар на сервере', 'error');
+            return;
+          }
+        } catch (e) {
+          showToast('Ошибка связи', 'Не удалось удалить товар', 'error');
+          return;
+        }
+      }
       currentCatalogProducts.splice(idx, 1);
       localStorage.setItem('majorka_catalog_products', JSON.stringify(currentCatalogProducts));
       renderOneClickCatalogList();
       showToast('Товар удален', 'Позиция удалена из каталога', 'info');
-      if (pId) {
-        try {
-          await apiFetch(`${API_BASE}/api/delete_product`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: pId, chatId: currentChatId })
-          });
-        } catch (e) {}
-      }
     }
 
-    function clearCatalog() {
+    async function clearCatalog() {
       if (!confirm('Очистить список синхронизированных объявлений?')) return;
+      const snapshot = [...currentCatalogProducts];
+      let failed = 0;
+      for (const p of snapshot) {
+        try {
+          const res = await apiFetch(`${API_BASE}/api/delete_product`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: p.id || null, title: p.title || '', chatId: currentChatId })
+          });
+          if (!res.ok) failed++;
+        } catch (e) {
+          failed++;
+        }
+      }
+      if (failed > 0) {
+        showToast('Частичная ошибка', `Не удалось удалить позиций на сервере: ${failed}`, 'warning');
+        await loadCatalogProducts();
+        return;
+      }
       currentCatalogProducts = [];
       localStorage.setItem('majorka_catalog_products', JSON.stringify([]));
       renderOneClickCatalogList();
@@ -7235,7 +7301,7 @@
       const isMockOrEmpty = (val) => {
         if (!val) return true;
         const s = String(val).trim().toLowerCase();
-        if (s.length <= 2 || s === 'aaa' || s === 'ааа' || s === 'тест' || s === 'test') return true;
+        if (s.length === 0 || s === 'aaa' || s === 'ааа' || s === 'тест' || s === 'test') return true;
         const mocks = [
           'majorka', 'основной магазин авито', 'основной магазин', 'мой магазин авито', 'avitobot', 'тестовый',
           'премиальная брендовая одежда и обувь', 'одежда и обувь', 'автотовары и запчасти', 'товарный бизнес',
@@ -7246,7 +7312,7 @@
           'цены зафиксированы. при заказе от 2-х позиций действует персональная скидка 5%',
           '+7 (923) 451-10-89', '+7 (999) 000-00-00', '@chc332'
         ];
-        return mocks.some(m => s === m || s.includes(m));
+        return mocks.includes(s);
       };
 
       const setVal = (id, val) => {
@@ -7278,6 +7344,18 @@
         }
       }
       if (kb.telegram_contact !== undefined) setVal('kbTelegramContact', kb.telegram_contact);
+      if (kb.discount_policy !== undefined) {
+        const dpEl = document.getElementById('kbDiscountPolicy');
+        if (dpEl && kb.discount_policy) {
+          if (!Array.from(dpEl.options).some(o => o.value === kb.discount_policy)) {
+            const opt = document.createElement('option');
+            opt.value = kb.discount_policy;
+            opt.textContent = kb.discount_policy;
+            dpEl.appendChild(opt);
+          }
+          dpEl.value = kb.discount_policy;
+        }
+      }
       if (kb.custom_rules !== undefined) setVal('kbCustomRules', kb.custom_rules);
     }
 
@@ -7643,7 +7721,7 @@
       }
 
       const labelInput = document.getElementById('modalPaymentLabelInput');
-      if (labelInput) labelInput.value = currentChatId;
+      if (labelInput) labelInput.value = pendingNewSlotPurchase ? `${currentChatId}_slot` : currentChatId;
 
       const succUrl = document.getElementById('modalPaymentSuccessUrl');
       if (succUrl) {
@@ -7801,7 +7879,7 @@
       const btn = document.getElementById('btnPayFromBalance');
       if (btn) btn.disabled = true;
 
-      const tariffName = amount === 990 ? 'trial_7days' : (amount === 2990 ? 'start_month' : (amount === 6490 ? 'month' : (amount === 15900 ? 'quarter' : 'custom')));
+      const tariffName = selectedTariffCode || (amount === 990 ? 'trial_7days' : (amount === 2990 ? 'start_month' : (amount === 6490 ? 'month' : (amount === 15900 ? 'quarter' : 'custom'))));
 
       // 1. Sync payment strictly with backend API before mutating local balance/state
       let backendSlotsCount = null;
@@ -7812,7 +7890,8 @@
           body: JSON.stringify({
             chatId: currentChatId,
             amount: amount,
-            tariff: tariffName
+            tariff: tariffName,
+            new_slot: pendingNewSlotPurchase
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -7887,10 +7966,12 @@
       const btnIcon = document.getElementById('succModalBtnMainIcon');
 
       let tTitle = 'Пробный доступ (7 дней)';
-      if (amount === 2990) tTitle = 'Старт (1 мес, до 60 чатов)';
-      else if (amount === 6490) tTitle = 'Безлимит (1 месяц)';
-      else if (amount === 15900) tTitle = 'Квартал (3 месяца)';
+      if (tariffName === 'start_month' || amount === 2990) tTitle = 'Старт (1 мес, до 60 чатов)';
+      else if (tariffName === 'month' || amount === 6490) tTitle = 'Безлимит (1 месяц)';
+      else if (tariffName === 'quarter' || amount === 15900) tTitle = 'Квартал (3 месяца)';
       else if (tariffName === 'trial_7days') tTitle = 'Пробный доступ (7 дней)';
+      pendingNewSlotPurchase = false;
+      selectedTariffCode = '';
 
       if (badge) badge.innerText = `Тариф «${tTitle}» Активирован`;
       if (desc) desc.innerText = `С вашего баланса списано ${amount.toLocaleString('ru-RU')} ₽. Всего доступно магазинов: ${userSlotsCount} (активны до ${dateStr}).`;
@@ -8208,7 +8289,7 @@
     }
 
     async function loadPartnerDashboard(forceRefresh) {
-      if (!currentChatId || String(currentChatId).startsWith('guest_')) {
+      if (isGuestOrUnregistered() || !currentChatId) {
         renderPartnerStores([]);
         renderPartnerAccruals([]);
         renderPartnerWithdrawals([]);
@@ -8281,7 +8362,7 @@
         const amtInp = document.getElementById('withdrawAmountInput');
         if (amtInp) amtInp.value = '';
         await loadPartnerDashboard(false);
-        if (typeof loadStats === 'function') loadStats();
+        if (typeof loadUserStats === 'function') loadUserStats();
       } catch (_err) {
         setFormStatus('Ошибка сети. Попробуйте снова или напишите @chc332.', true);
       }
@@ -8860,7 +8941,8 @@
           body: JSON.stringify({
             chatId: currentChatId,
             amount: amount,
-            tariff: tariffCode
+            tariff: tariffCode,
+            new_slot: pendingNewSlotPurchase
           })
         });
 
@@ -9029,37 +9111,53 @@
       }
 
       if (idx >= 0 && currentCatalogProducts[idx]) {
-        currentCatalogProducts[idx].title = title;
-        currentCatalogProducts[idx].price = price || '0 ₽';
-        currentCatalogProducts[idx].description = desc;
-        showToast('Товар обновлен', `«${title}» сохранен в каталоге`, 'success');
-
         if (pId) {
           try {
-            await apiFetch(`${API_BASE}/api/update_product`, {
+            const res = await apiFetch(`${API_BASE}/api/update_product`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ id: pId, chatId: currentChatId, title: title, price: price, description: desc })
             });
-          } catch (e) {}
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success) {
+              showToast('Ошибка сохранения', data.error || 'Не удалось обновить товар', 'error');
+              return;
+            }
+          } catch (e) {
+            showToast('Ошибка связи', 'Не удалось обновить товар', 'error');
+            return;
+          }
         }
+        currentCatalogProducts[idx].title = title;
+        currentCatalogProducts[idx].price = price || '0 ₽';
+        currentCatalogProducts[idx].description = desc;
+        showToast('Товар обновлен', `«${title}» сохранен в каталоге`, 'success');
       } else {
+        let serverId = null;
+        try {
+          const res = await apiFetch(`${API_BASE}/api/add_product`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chatId: currentChatId, title: title, price: price, description: desc })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            showToast('Ошибка добавления', data.error || 'Не удалось добавить товар', 'error');
+            return;
+          }
+          serverId = data.id || null;
+        } catch (e) {
+          showToast('Ошибка связи', 'Не удалось добавить товар', 'error');
+          return;
+        }
         const newProd = {
-          id: Date.now(),
+          id: serverId || Date.now(),
           title: title,
           price: price || '0 ₽',
           description: desc
         };
         currentCatalogProducts.unshift(newProd);
         showToast('Товар добавлен', `«${title}» добавлен в каталог менеджера`, 'success');
-
-        try {
-          await apiFetch(`${API_BASE}/api/add_product`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chatId: currentChatId, title: title, price: price, description: desc })
-          });
-        } catch (e) {}
       }
 
       localStorage.setItem('majorka_catalog_products', JSON.stringify(currentCatalogProducts));
@@ -9642,12 +9740,12 @@
         btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin" aria-hidden="true">refresh</span><span>Сохранение...</span>';
       }
 
-      if (!currentChatId) {
-        showToast('Требуется вход', 'Сначала войдите в аккаунт для сохранения настроек', 'warning');
+      if (isGuestOrUnregistered() || !currentChatId) {
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = origText;
         }
+        openGuestAuthGateModal();
         return;
       }
 
@@ -9680,9 +9778,9 @@
     }
 
     async function toggleForwardTelegram(checkbox) {
-      if (!currentChatId) {
+      if (isGuestOrUnregistered() || !currentChatId) {
         checkbox.checked = !checkbox.checked;
-        showToast('Требуется вход', 'Сначала войдите в аккаунт для изменения настроек', 'warning');
+        openGuestAuthGateModal();
         return;
       }
       try {
