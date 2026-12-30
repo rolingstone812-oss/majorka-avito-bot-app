@@ -1389,12 +1389,29 @@
       google.accounts.id.renderButton(container, { theme: 'filled_black', size: 'large', width: btnW, text: 'continue_with', shape: 'rectangular', logo_alignment: 'left' });
     }
 
+    let tgQrPollInterval = null;
+
+    function ensureRegisterConsentsChecked() {
+      if (authMode !== 'register') return true;
+      const termsBox = document.getElementById('indexTermsCheckbox');
+      const pdConsentBox = document.getElementById('indexPdConsentCheckbox');
+      if (termsBox && !termsBox.checked) {
+        authStatus('Подтвердите принятие условий Публичной оферты.', 'error');
+        return false;
+      }
+      if (pdConsentBox && !pdConsentBox.checked) {
+        authStatus('Необходимо дать отдельное Согласие на обработку персональных данных (152-ФЗ).', 'error');
+        return false;
+      }
+      return true;
+    }
+
     async function handleGoogleCredential(response) {
       if (!response?.credential) {
         authStatus('Google не передал подтверждение входа.', 'error');
         return;
       }
-      if (typeof currentAuthMode !== 'undefined' && currentAuthMode === 'register' && typeof ensureConsentsChecked === 'function' && !ensureConsentsChecked()) {
+      if (!ensureRegisterConsentsChecked()) {
         return;
       }
       authStatus('Подтверждаем аккаунт Google…', 'info');
@@ -1413,12 +1430,12 @@
     }
 
     async function submitTelegramAuth() {
+      if (!ensureRegisterConsentsChecked()) {
+        return;
+      }
       const user = window.Telegram?.WebApp?.initDataUnsafe?.user;
       const initData = window.Telegram?.WebApp?.initData || '';
       if (user?.id && initData) {
-        if (typeof currentAuthMode !== 'undefined' && currentAuthMode === 'register' && typeof ensureConsentsChecked === 'function' && !ensureConsentsChecked()) {
-          return;
-        }
         const button = document.querySelector('button[onclick="submitTelegramAuth()"]');
         if (button) { button.disabled = true; button.classList.add('opacity-60', 'cursor-wait'); }
         authStatus('Подтверждаем профиль Telegram…', 'info');
@@ -1530,20 +1547,26 @@
         statusEl.replaceChildren(card);
       }
 
-      // If we have a ticket, poll for confirmation
+      // If we have a ticket, poll for confirmation (clear any previous timer first)
+      if (tgQrPollInterval) {
+        clearInterval(tgQrPollInterval);
+        tgQrPollInterval = null;
+      }
       if (ticketId) {
         let pollCount = 0;
-        const pollInterval = setInterval(async () => {
+        tgQrPollInterval = setInterval(async () => {
           pollCount++;
           if (pollCount > 40) {
-            clearInterval(pollInterval);
+            clearInterval(tgQrPollInterval);
+            tgQrPollInterval = null;
             return;
           }
           try {
             const checkRes = await apiFetch(`${API_BASE}/api/auth/telegram_qr_check?ticket_id=${encodeURIComponent(ticketId)}`);
             const checkData = await checkRes.json();
             if (checkData.success && checkData.session_token) {
-              clearInterval(pollInterval);
+              clearInterval(tgQrPollInterval);
+              tgQrPollInterval = null;
               authStatus('Вход успешно подтверждён! Переходим в кабинет…', 'success');
               saveAuthAndContinue(checkData);
             }
