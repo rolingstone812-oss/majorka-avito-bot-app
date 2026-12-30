@@ -552,14 +552,25 @@
       const qp = new URLSearchParams(window.location.search || '');
       const raw = (qp.get('ref') || qp.get('start') || '').trim();
       const cleanRefFromUrl = raw.replace(/^ref_/, '').trim();
-      const isClientRefView = Boolean(raw && cleanRefFromUrl && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRefFromUrl));
+      const storedRef = (localStorage.getItem('majorka_ref') || '').trim();
+      const isClientRefView = Boolean(
+        (raw && cleanRefFromUrl && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRefFromUrl))
+        || (storedRef && /^[A-Za-z0-9_:-]{1,64}$/.test(storedRef))
+      );
+
+      if (raw && cleanRefFromUrl && /^[A-Za-z0-9_:-]{1,64}$/.test(cleanRefFromUrl)) {
+        localStorage.setItem('majorka_ref', cleanRefFromUrl);
+      }
 
       if (isClientRefView) {
-        localStorage.setItem('majorka_ref', cleanRefFromUrl);
         const partnersSec = document.getElementById('partners');
         if (partnersSec) {
           partnersSec.hidden = true;
         }
+        document.querySelectorAll('a[href="#partners"]').forEach((navEl) => {
+          navEl.hidden = true;
+          navEl.style.display = 'none';
+        });
         const pricingFilterBtn = document.querySelector('.faq-filter-btn[data-category="pricing"]');
         if (pricingFilterBtn) {
           pricingFilterBtn.textContent = 'Тарифы';
